@@ -1,6 +1,7 @@
 // Skeleton, poses, keyframed clips and the strike table (all combat moves live here).
 #pragma once
 #include "math.h"
+#include <cstring>
 #include <vector>
 enum Bone { HIPS, SPINE, CHEST, HEAD, LA, LF, LH, RA, RF, RH, LT, LS, LFT, RT, RS, RFT, TAIL, NB };
 static const int PAR[NB] = {-1, HIPS, SPINE, CHEST, CHEST, LA, LF, CHEST, RA, RF, HIPS, LT, LS, HIPS, RT, RS, HIPS};
@@ -186,28 +187,3 @@ inline Pose runPose(const Pose& st, float ph, float k, float dir) {
   float w = k * .85f; for (int b = LA; b <= RH; b++) for (int q = 0; q < 3; q++) p.v[b * 3 + q] = mix(p.v[b * 3 + q], arms.v[b * 3 + q], w);
   return p;
 }
-struct Rig {
-  Xf w[NB]; float skin[NB * 12]; float low = 0;
-  void solve(const Pose& P, const Xf& root, float scale, bool ground, float tailX, float tailZ, bool twoHand) {
-    Xf l[NB], g[NB];
-    for (int b = 0; b < NB; b++) {
-      l[b] = b == TAIL ? euler(tailX, 0, tailZ) : euler(P.v[b * 3], P.v[b * 3 + 1], P.v[b * 3 + 2]);
-      l[b].t = PAR[b] < 0 ? BIND[b] : BIND[b] - BIND[PAR[b]]; g[b] = PAR[b] < 0 ? l[b] : g[PAR[b]] * l[b];
-    }
-    if (twoHand) { // two-bone IK puts the left hand on the shaft
-      Xf& h = g[RH]; V3 T = apply(h, {0, -.045f, -.42f}), A = g[LA].t; const float l1 = .29f, l2 = .315f; V3 d = T - A; float D = clampf(len(d), .12f, l1 + l2 - .004f); d = norm(d); T = A + d * D;
-      float ca = (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), sa = sqrtf(std::max(0.f, 1 - ca * ca)); V3 pole = rotv(g[CHEST], {.6f, -1, -.2f}); pole = norm(pole - d * dot(pole, d)); V3 E = A + d * (ca * l1) + pole * (sa * l1);
-      auto basis = [&](V3 dir, V3 at) { Xf r; r.y = dir * -1; r.x = norm(cross(r.y, pole * -1)); if (dot(r.x, rotv(g[CHEST], {1, 0, 0})) < 0) r.x = r.x * -1; r.z = cross(r.x, r.y); r.t = at; return r; };
-      g[LA] = basis(norm(E - A), A); g[LF] = basis(norm(T - E), E); g[LH] = g[LF]; g[LH].t = apply(g[LF], BIND[LH] - BIND[LF]);
-    }
-    // keep the lowest foot on the floor so every pose reads as planted
-    float lo = 9; for (int b : {LFT, RFT}) for (float z : {-.06f, .16f}) lo = std::min(lo, apply(g[b], {0, -.085f, z}).y);
-    low = lo; Xf spin = euler(P.v[P_FLIP], 0, 0); Xf off = trans({P.v[P_HX], P.v[P_HY] - (ground ? lo : 0.f), P.v[P_HZ]});
-    float piv = ground && fabsf(P.v[P_FLIP]) > 1 ? mix(.95f, .16f, clampf(fabsf(P.v[P_FLIP]) / 85, 0, 1)) : .95f;
-    Xf R = root * scaleX(scale) * trans({0, piv, 0}) * euler(0, P.v[P_SPIN], 0) * spin * trans({0, -.95f, 0}) * off;
-    for (int b = 0; b < NB; b++) {
-      w[b] = R * g[b]; Xf m = w[b] * trans(BIND[b] * -1); float* s = skin + b * 12;
-      s[0] = m.x.x; s[1] = m.y.x; s[2] = m.z.x; s[3] = m.t.x; s[4] = m.x.y; s[5] = m.y.y; s[6] = m.z.y; s[7] = m.t.y; s[8] = m.x.z; s[9] = m.y.z; s[10] = m.z.z; s[11] = m.t.z;
-    }
-  }
-};

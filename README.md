@@ -2,7 +2,7 @@
 
 A third-person 3D arena brawler that runs in the browser. Fight waves of masked Wardens, choose a rune after each wave, break a boss every fifth wave and unlock new weapons.
 
-Written in C++20 and compiled to WebAssembly, with a custom WebGL 2 renderer. There is no game engine and there are no asset files: every model, animation, arena and sound is generated from code.
+Written in C++20 and compiled to WebAssembly, with a custom WebGL 2 renderer. Jolt runs the physics, ozz-animation the body motion and Effekseer the particle effects.
 
 ## Play
 
@@ -14,35 +14,47 @@ Open `dist/index.html` in a current version of Chrome, Edge, Firefox or Safari.
 | Left click | Light strikes, chain them |
 | Right click or F | Heavy strike or launcher, dive slam in the air |
 | Space | Jump, twice for a double jump |
-| Shift | Dodge. A late dodge slows time |
+| Shift | Dash. Hold to sprint. A late dash slows time |
+| Dash or jump at a wall | Run along it, then strike to launch into a Warden, or jump off |
 | 1 to 6, wheel | Weapons |
 | Q, E, R | Slow time, shockwave, berserk |
 | Esc | Pause |
 
-Touch controls appear on phones and tablets. Gamepad support is included but untested on hardware.
+On phones the game always plays in landscape, with touch controls. Gamepad support is included but untested on hardware.
 
-## What is in version 1
+## What is in version 2
 
-- Six weapons: fists, staff, twin axes, war hammer, storm gauntlets, rune bow
-- Six enemy types, including the Archon boss
-- Four arenas with launch pads, a healing spring and fire vents
-- Ten runes, persistent weapon unlocks and best-run tracking
-- Synthesised effects and an original adaptive score
+- Four arenas, more than four times the floor area of version 1, with galleries, bridges, stairs and pits
+- Wall-running, wall-climbing and a strike launched off the wall
+- Weapons are found in the arena, wear out and reappear somewhere else
+- Living arenas: breakable columns and walls, crumbling floors, stone slabs that rise between waves, swinging blades, fires that spill, and a crowd that reacts
+- Ragdolls, crates and rubble simulated by Jolt
+- A new hero sculpt with a simulated cloth coat, and re-sculpted Wardens
+- Four original tracks that respond to health, the crowd and the last Warden standing, plus an optional YouTube radio
 
 ## Build
 
-Install the [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html), then run `./build.sh`. Output goes to `dist/`.
+Install the [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html), cmake and ninja, then:
+
+```bash
+export LIBS=$HOME/viking-libs
+tools/setup_libs.sh
+./build.sh
+```
 
 ## Code
 
-- `src/game.cpp`: combat, enemy AI, waves, runes, bosses, arena features, camera, effects
-- `src/anim.h`: skeleton, poses and every strike in one table
-- `src/hero.h`: Viking, sculpted from distance fields
-- `src/models.h`: Wardens, weapons, arenas
-- `src/render.h`, `src/shaders.h`: shadows, reflections, bloom, cel shading
-- `web/index.html`: HUD, menus and input
-- `web/audio.js`: sound effects, score and the licensed-track player
-- `LICENSES.md`: checklist for adding third-party music
+- `src/game.cpp`: player, enemies, waves, weapons, living arenas, camera
+- `src/phys.h`: Jolt level collision, characters, ragdolls, props
+- `src/rig.h`: ozz motion, pose blending, cloth and skinning
+- `src/fxk.h`: Effekseer effects
+- `src/level.h`: the four arenas
+- `src/warden.h`, `src/sculpt.h`, `src/models.h`: enemies and weapons
+- `src/anim.h`: poses and every strike in one table
+- `src/render.h`, `src/shaders.h`: lighting, shadows, reflections, bloom
+- `web/`: HUD, input, sound and music
+- `tools/`: hero rigging, effect textures, library setup
+- `LICENSES.md`: third-party work and its terms
 
 ## Rights
 

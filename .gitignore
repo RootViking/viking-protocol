@@ -2,3 +2,5 @@ viking-protocol-source.tar.gz
 *.tar.gz
 node_modules/
 .DS_Store
+# rigged hero sculpt: kept out of the public repo until the owner decides
+assets/hero.bin

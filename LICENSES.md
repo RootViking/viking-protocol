@@ -1,18 +1,22 @@
-# Music licenses
+# Third-party work in this game
 
-No third-party music is in the game yet. The score in `web/audio.js` is original.
+| What | Source | License |
+|---|---|---|
+| Physics engine | [Jolt Physics](https://github.com/jrouwe/JoltPhysics), Jorrit Rouwe | MIT |
+| Animation runtime | [ozz-animation](https://github.com/guillaumeblanc/ozz-animation), Guillaume Blanc | MIT |
+| Movement clips in `assets/anim` | [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html), Quaternius, as shipped with ozz-animation | CC0 |
+| Effect runtime | [Effekseer](https://github.com/effekseer/Effekseer), Effekseer Project | MIT |
+| Effects in `assets/fx` | Effekseer samples by NextSoft, Pierre and AndrewFM. Textures repainted for this game by `tools/fx_textures.py` | CC0 |
+| Hero sculpt | Supplied by the project owner, rigged by `tools/rig_hero.py` | Owner's own |
 
-Before adding a track, record it here and confirm each point from the license text:
+MIT requires keeping the copyright notices of Jolt, ozz-animation and Effekseer with the game. This file does that:
 
-| Field | Value |
-|---|---|
-| Track and artist | |
-| Library / licensor | |
-| License name and date | |
-| Covers games or apps | |
-| Covers web distribution | |
-| Covers commercial use | |
-| Still valid for a released game if a subscription ends | |
-| Credit line required | |
+- Jolt Physics: Copyright 2021 Jorrit Rouwe
+- ozz-animation: Copyright Guillaume Blanc
+- Effekseer: Copyright (c) 2011 Effekseer Project
 
-Keep receipts out of `web/`, because everything there is served with the game.
+## Music
+
+The game's own music in `web/audio.js` is original. The YouTube radio plays through YouTube's own visible player. No YouTube audio is copied, stored or distributed. Playlists are chosen by their owners and can change, so check YouTube's terms before relying on the radio in a paid release.
+
+Before adding a third-party track, record it here and confirm the license covers games, web distribution, commercial use, and a released game after any subscription ends.

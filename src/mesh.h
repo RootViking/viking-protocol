@@ -4,9 +4,9 @@
 #include <concepts>
 #include <cstdint>
 #include <vector>
-enum Mat { M_CLOTH, M_SKIN, M_METAL, M_GLOW, M_MASK, M_FLOOR, M_STONE, M_HAIR, M_LENS, M_LEATHER };
+enum Mat { M_CLOTH, M_SKIN, M_METAL, M_GLOW, M_MASK, M_FLOOR, M_STONE, M_HAIR, M_LENS, M_LEATHER, M_FUR };
 struct Col { float r, g, b; };
-struct Vtx { V3 p, n; uint8_t c[4]; uint8_t b[4]; };  // b = boneA, boneB, weight of B, material
+struct Vtx { V3 p, n; uint8_t c[4]; uint8_t b[4]; uint8_t w[4]; };  // c.a = material; four bones and weights. Static: b[1] = drops from above, w[1] = assembly delay
 struct Ring { V3 c; float rx, rzf, rzb; int a = 0, b = 0; float w = 0; float e = 2; };
 struct Mesh {
   std::vector<Vtx> v; std::vector<uint32_t> i;
@@ -17,8 +17,8 @@ struct Mesh {
   int vert(V3 p) {
     Vtx q; q.p = p; q.n = {};
     auto u = [](float f) { return (uint8_t)(clampf(f, 0, 1) * 255); };
-    q.c[0] = u(col.r); q.c[1] = u(col.g); q.c[2] = u(col.b); q.c[3] = 255;
-    q.b[0] = ba; q.b[1] = bb; q.b[2] = u(bw); q.b[3] = mat;
+    q.c[0] = u(col.r); q.c[1] = u(col.g); q.c[2] = u(col.b); q.c[3] = mat;
+    q.b[0] = ba; q.b[1] = bb; q.b[2] = q.b[3] = 0; q.w[1] = u(bw); q.w[0] = 255 - q.w[1]; q.w[2] = q.w[3] = 0;
     v.push_back(q); return (int)v.size() - 1;
   }
   void tri(int a, int b, int c) { i.push_back(a); i.push_back(b); i.push_back(c); }

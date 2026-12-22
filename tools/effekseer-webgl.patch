@@ -1,0 +1,18 @@
+diff --git a/Dev/Cpp/EffekseerRendererGL/EffekseerRendererGL/GraphicsDevice.cpp b/Dev/Cpp/EffekseerRendererGL/EffekseerRendererGL/GraphicsDevice.cpp
+index d23b09a..c6a92cb 100644
+--- a/Dev/Cpp/EffekseerRendererGL/EffekseerRendererGL/GraphicsDevice.cpp
++++ b/Dev/Cpp/EffekseerRendererGL/EffekseerRendererGL/GraphicsDevice.cpp
+@@ -327,9 +327,13 @@ void VertexBuffer::UpdateData(const void* src, int32_t size, int32_t offset)
+ 			}
+ 
+ 			{
++				#ifdef __EMSCRIPTEN__
++				GLExt::glBufferSubData(GL_ARRAY_BUFFER, offset, size, src);
++#else
+ 				auto target = GLExt::glMapBufferRange(GL_ARRAY_BUFFER, offset, size, GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
+ 				memcpy(target, src, size);
+ 				GLExt::glUnmapBuffer(GL_ARRAY_BUFFER);
++#endif
+ 			}
+ 		}
+ 		else
