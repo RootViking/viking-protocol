@@ -71,11 +71,11 @@ struct Cloth { V3 p[8][4], o[8][4]; bool live = false;
 };
 inline void put(float* s, const Xf& m) { s[0] = m.x.x; s[1] = m.y.x; s[2] = m.z.x; s[3] = m.t.x; s[4] = m.x.y; s[5] = m.y.y; s[6] = m.z.y; s[7] = m.t.y; s[8] = m.x.z; s[9] = m.y.z; s[10] = m.z.z; s[11] = m.t.z; }
 struct Rig {
-  Xf w[NB]; float skin[NS * 12], wskin[NB * 12]; float low = 0; Cloth cloth;
+  Xf w[NB]; float skin[NS * 12], wskin[NB * 12]; float low = 0, grip = -.40f; Cloth cloth;
   void solve(const QPose& P, const Xf& root, float scale, bool ground, bool twoHand, const V3* B) {
     Xf g[NB]; for (int b = 0; b < NB; b++) { Xf l = b == TAIL ? Xf() : qx(P.q[b]); l.t = PAR[b] < 0 ? B[b] : B[b] - B[PAR[b]]; g[b] = PAR[b] < 0 ? l : g[PAR[b]] * l; }
     if (twoHand) { // two-bone IK puts the left hand on the shaft
-      Xf& h = g[RH]; V3 T = apply(h, {0, -.045f, -.40f}), A = g[LA].t; const float l1 = len(B[LF] - B[LA]), l2 = len(B[LH] - B[LF]) + .045f; V3 d = T - A; float D = clampf(len(d), .12f, l1 + l2 - .004f); d = norm(d); T = A + d * D;
+      Xf& h = g[RH]; V3 T = apply(h, {0, -.045f, grip}), A = g[LA].t; const float l1 = len(B[LF] - B[LA]), l2 = len(B[LH] - B[LF]) + .045f; V3 d = T - A; float D = clampf(len(d), .12f, l1 + l2 - .004f); d = norm(d); T = A + d * D;
       float ca = (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), sa = sqrtf(std::max(0.f, 1 - ca * ca)); V3 pole = rotv(g[CHEST], {.6f, -1, -.2f}); pole = norm(pole - d * dot(pole, d)); V3 E = A + d * (ca * l1) + pole * (sa * l1);
       auto basis = [&](V3 dir, V3 at) { Xf r; r.y = dir * -1; r.x = norm(cross(r.y, pole * -1)); if (dot(r.x, rotv(g[CHEST], {1, 0, 0})) < 0) r.x = r.x * -1; r.z = cross(r.x, r.y); r.t = at; return r; };
       g[LA] = basis(norm(E - A), A); g[LF] = basis(norm(T - E), E); g[LH] = g[LF]; g[LH].t = apply(g[LF], B[LH] - B[LF]); }

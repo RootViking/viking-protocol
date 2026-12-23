@@ -7,6 +7,7 @@
 | Movement clips in `assets/anim` | [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html), Quaternius, as shipped with ozz-animation | CC0 |
 | Effect runtime | [Effekseer](https://github.com/effekseer/Effekseer), Effekseer Project | MIT |
 | Effects in `assets/fx` | Effekseer samples by NextSoft, Pierre and AndrewFM. Textures repainted for this game by `tools/fx_textures.py` | CC0 |
+| Material textures in `web/tex` | Generated from scratch by `tools/textures.py`, no source images | Original work |
 | Hero body sculpt and portrait | Supplied by the project owner. Head measured from the portrait with [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0, build tool only) | Owner's own, not in this repository |
 
 MIT requires keeping the copyright notices of Jolt, ozz-animation and Effekseer with the game. This file does that:

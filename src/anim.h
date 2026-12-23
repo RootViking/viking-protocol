@@ -36,10 +36,10 @@ enum { TR_RH = 1, TR_LH = 2, TR_RF = 4, TR_LF = 8 };
 struct Strike { Clip c; float hit[4]; int nh; float cancel, range, arc, dmg, knock, up, lunge; int trail; bool twoHand = false; float hop = 0; };
 enum StrikeId {
   F1, F2, F3, F4, F5, FH1, FH2, FAIR, S1, S2, S3, S4, SH1, SH2, SAIR, A1, A2, A3, A4, AH1, AAIR, DIVE,
-  H1, H2, H3, HH, G1, G2, G3, GH, EJAB, EHEAVY, ESLASH1, ESLASH2, ESHOOT, ESWEEP, ESLAM, ETHRUST, SLAMAB, THROW, B1, B2, B3, BH, BAIR, N_STRIKES
+  H1, H2, H3, HH, G1, G2, G3, GH, EJAB, EHEAVY, ESLASH1, ESLASH2, ESHOOT, ESWEEP, ESLAM, ETHRUST, SLAMAB, THROW, B1, B2, B3, BH, BAIR, K1, K2, K3, K4, KH, KAIR, GUNH, N_STRIKES
 };
 static Strike ST[N_STRIKES];
-static Pose P_guard, P_staff, P_axes, P_ham, P_glv, P_enemy, P_spear, P_shield, P_hero, P_air, P_airUp, P_hitA, P_hitB, P_tumble, P_down, P_dash, P_block, P_aim, P_bow;
+static Pose P_guard, P_staff, P_axes, P_ham, P_glv, P_enemy, P_spear, P_shield, P_hero, P_air, P_airUp, P_hitA, P_hitB, P_tumble, P_down, P_dash, P_block, P_aim, P_bow, P_kat, P_gun, P_gunAim;
 inline void initAnim() {
   // ---- stances ----
   P_guard.tw(-28, 6, 6, 7).armL(-52, -8, 12, -92).armR(-34, 6, 14, -116).legL(-26, 30, 7, 6).legR(16, 30, 8, -12).hip(0, 0, 0);
@@ -156,6 +156,23 @@ inline void initAnim() {
   mk(B3, {{0, b}, {.14f, a, 2}, {.20f, a}, {.24f, b, 1}, {.50f, W}}, {.205f}, .30f, 0, 0, 12, 6, 2.6f, 0, 0);
   a = draw(-14, -10, 1); b = draw(-20, -12, .4f); b.s(RF, -60); { auto& s = mk(BH, {{0, W}, {.22f, a, 2}, {.40f, a}, {.45f, b, 1}, {.62f, b}, {.80f, W}}, {.41f}, .56f, 0, 0, 44, 10, 6, 0, 0); s.hop = 6.5f; }
   a = P_air; Pose q0 = draw(16, 22, 1); for (int k : {0, 1, 2, 3}) for (int x = 0; x < 3; x++) a.v[k * 3 + x] = q0.v[k * 3 + x]; for (int k = LA; k <= RH; k++) for (int x = 0; x < 3; x++) a.v[k * 3 + x] = q0.v[k * 3 + x]; mk(BAIR, {{0, P_air}, {.10f, a, 2}, {.20f, a}, {.34f, P_air}}, {.12f}, .19f, 0, 0, 13, 5, 0, 0, 0);
+  // ---- katana: fast two-handed cuts and a drawing dash ----
+  P_kat = P_guard; P_kat.tw(-34, 0, 4, 6).armR(-34, 10, 16, -66, 44).armL(-56, 0, 10, -56); auto J = P_kat;
+  a = J; a.tw(-54, -18, -14, -4).armR(-152, 34, 10, -50, 30); b = J; b.tw(42, 18, 16, 20).armR(-56, -36, 6, -6, 84).legL(-46, 46, 8).legR(32, 20, 8); c = b; c.tw(54, 22, 18, 22).armR(-44, -52, 6, -14, 84);
+  mk(K1, {{0, a}, {.04f, a}, {.115f, b, 1}, {.17f, c, 2}, {.32f, J}}, {.10f}, .16f, 3.0f, 130, 17, 4, 0, 5.f, TR_RH).twoHand = true;
+  a = c; b = J; b.tw(-42, -18, -16, 2).armR(-122, 32, 6, -6, 84); d = b; d.tw(-56, -22, -18, 0).armR(-140, 54, 6, -12, 84);
+  mk(K2, {{0, a}, {.03f, a}, {.11f, b, 1}, {.16f, d, 2}, {.31f, J}}, {.09f}, .155f, 3.0f, 130, 17, 4, 0, 5.f, TR_RH).twoHand = true;
+  a = J; a.tw(-20, -10, -10, 14).armR(-80, 24, 4, -6, 86).legL(-50, 60, 8).legR(20, 40, 8); b = a; b.spin(380); c = J; c.spin(360);
+  mk(K3, {{0, J}, {.06f, a}, {.24f, b, 0}, {.40f, c, 2}}, {.10f, .19f}, .27f, 3.2f, 360, 14, 6, 0, 4.f, TR_RH).twoHand = true;
+  a = J; a.tw(-10, -4, -4, -20).armR(-196, 6, 6, -40, 20).legL(-56, 70, 6).legR(0, 50, 6); b = J; b.tw(8, 6, 6, 40).armR(-58, -4, 4, -4, 84).legL(-74, 86, 8).legR(22, 56, 8);
+  mk(K4, {{0, a}, {.08f, a}, {.16f, b, 1}, {.27f, b}, {.46f, J}}, {.15f}, .28f, 3.3f, 80, 30, 9, 5, 5.f, TR_RH).twoHand = true;
+  a = J; a.tw(-72, -22, -18, 26).armR(-14, -58, 10, -74, -40).armL(-20, 0, 12, -50).legL(-70, 84, 8).legR(20, 70, 8); b = J; b.tw(52, 22, 18, 12).armR(-84, 46, 4, -4, 84).legL(-60, 60, 8).legR(44, 16, 8);
+  mk(KH, {{0, J}, {.14f, a}, {.22f, a}, {.29f, b, 1}, {.44f, b}, {.64f, J}}, {.25f, .31f}, .42f, 3.6f, 360, 34, 8, 4, 6, TR_RH);
+  a = P_air; a.tw(-50, -14, -14, 0).armR(-140, 44, 6, -30, 60); b = P_air; b.tw(42, 20, 20, 20).armR(-58, -32, 6, -6, 84); mk(KAIR, {{0, a}, {.10f, b, 1}, {.19f, b}, {.32f, P_air}}, {.09f}, .19f, 3.1f, 150, 18, 5, 5.5f, 5, TR_RH).twoHand = true;
+  // ---- twin pistols: aimed over any movement; heavy is a spinning volley ----
+  P_gun = P_guard; P_gun.tw(-8, 2, 2, 5).armL(-40, -4, 8, -40).armR(-36, -4, 8, -42); P_gunAim.tw(0, 0, 0, 3).armL(-88, 3, 3, -4).armR(-88, 3, 3, -4);
+  a = P_gun; a.tw(0, 0, 0, 12).armL(-86, 70, 6, -4).armR(-86, 70, 6, -4).legL(-40, 56, 10).legR(16, 44, 10); b = a; b.spin(560); c = P_gun; c.spin(720);
+  mk(GUNH, {{0, P_gun}, {.08f, a}, {.50f, b, 0}, {.68f, c, 2}}, {.12f, .22f, .32f, .42f}, .54f, 2.2f, 360, 6, 5, 0, 0, 0);
   // ---- wardens ----
   auto E = P_enemy;
   a = E; a.tw(-52, -16, -12, 4).armR(-20, 40, 24, -118, 10); b = E; b.tw(34, 20, 18, 16).armR(-90, 0, 4, -4, 60).legL(-44, 42, 6).legR(34, 20, 6);

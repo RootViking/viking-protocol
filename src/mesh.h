@@ -4,7 +4,7 @@
 #include <concepts>
 #include <cstdint>
 #include <vector>
-enum Mat { M_CLOTH, M_SKIN, M_METAL, M_GLOW, M_MASK, M_FLOOR, M_STONE, M_HAIR, M_LENS, M_LEATHER, M_FUR };
+enum Mat { M_CLOTH, M_SKIN, M_METAL, M_GLOW, M_MASK, M_FLOOR, M_STONE, M_HAIR, M_LENS, M_LEATHER, M_FUR, M_FACE, M_WOOD };
 struct Col { float r, g, b; };
 struct Vtx { V3 p, n; uint8_t c[4]; uint8_t b[4]; uint8_t w[4]; };  // c.a = material; four bones and weights. Static: b[1] = drops from above, w[1] = assembly delay
 struct Ring { V3 c; float rx, rzf, rzb; int a = 0, b = 0; float w = 0; float e = 2; };
@@ -32,10 +32,21 @@ struct Mesh {
   void quad(V3 a, V3 b, V3 c, V3 d) { size_t s = i.size(); int k = vert(a); vert(b); vert(c); vert(d); tri(k, k + 1, k + 2); tri(k, k + 2, k + 3); normals(s); }
   // Oriented box: centre transform and half extents, optional taper of the +Y face.
   template <class X_> requires std::same_as<X_, Xf> void box(const X_& X, V3 h, float tx = 1, float tz = 1) {
+    float mn = std::min(h.x, std::min(h.y, h.z)); if (!plain && ((mat == M_STONE && mn > .03f) || (mat == M_WOOD && mn > .015f) || (mat == M_METAL && mn > .010f))) { bool st = mat == M_STONE; worn(X, h, tx, tz, st ? std::min(.034f, mn * .16f) : std::min(.018f, mn * .25f), st ? .8f : .3f); return; }
     V3 p[8];
     for (int k = 0; k < 8; k++) { float t = k & 2 ? 1.f : 0.f; p[k] = apply(X, {(k & 1 ? h.x : -h.x) * (t ? tx : 1), t ? h.y : -h.y, (k & 4 ? h.z : -h.z) * (t ? tz : 1)}); }
     quad(p[4], p[5], p[7], p[6]); quad(p[1], p[0], p[2], p[3]); quad(p[5], p[1], p[3], p[7]);
     quad(p[0], p[4], p[6], p[2]); quad(p[2], p[6], p[7], p[3]); quad(p[0], p[1], p[5], p[4]);
+  }
+  // Worn block: every corner chipped by its own amount, edges bevelled and softly shaded. 24 vertices, 44 triangles.
+  inline static bool plain = false; // plain boxes for shadow and reflection copies
+  void worn(const Xf& X, V3 h, float tx, float tz, float bev, float chip) {
+    int k0 = (int)v.size(); float H[3] = {h.x, h.y, h.z}; V3 ax[3] = {norm(X.x), norm(X.y), norm(X.z)}; int id[8][3];
+    for (int k = 0; k < 8; k++) { float s[3] = {k & 1 ? 1.f : -1.f, k & 2 ? 1.f : -1.f, k & 4 ? 1.f : -1.f}; V3 q = apply(X, {s[0] * h.x, s[1] * h.y, s[2] * h.z}); float r = sinf(q.x * 12.99f + q.y * 78.23f + q.z * 37.71f) * 43758.5f; r -= floorf(r); float b = bev * (1 + chip * r * r * 2.2f);
+      for (int a = 0; a < 3; a++) { float c[3]; for (int j = 0; j < 3; j++) c[j] = s[j] * (j == a ? H[j] - (chip > 0 ? b * .10f : 0) : H[j] - std::min(b, H[j] * .45f)); if (s[1] > 0) { c[0] *= tx; c[2] *= tz; } id[k][a] = vert(apply(X, {c[0], c[1], c[2]})); V3 n = ax[a] * s[a]; for (int j = 0; j < 3; j++) if (j != a) n += ax[j] * (s[j] * .30f); v.back().n = norm(n); } }
+    V3 C = apply(X, {0, 0, 0}); auto T3 = [&](int a, int b, int c) { V3 p = v[a].p, n = cross(v[b].p - p, v[c].p - p); if (dot(n, p + v[b].p + v[c].p - C * 3) < 0) std::swap(b, c); tri(a, b, c); }; auto Q4 = [&](int a, int b, int c, int d) { T3(a, b, c); T3(a, c, d); };
+    for (int a = 0; a < 3; a++) { int u = 1 << ((a + 1) % 3), w = 1 << ((a + 2) % 3), A = 1 << a; for (int s : {0, A}) Q4(id[s][a], id[s | u][a], id[s | u | w][a], id[s | w][a]); int b = (a + 1) % 3, c = (a + 2) % 3; for (int e : {0, u, w, u | w}) Q4(id[e][b], id[e | A][b], id[e | A][c], id[e][c]); }
+    for (int k = 0; k < 8; k++) T3(id[k][0], id[k][1], id[k][2]); (void)k0;
   }
   void box(V3 c, V3 h, float tx = 1, float tz = 1) { box(trans(c), h, tx, tz); }
   // Vertical-ish loft through superellipse rings, listed bottom to top.

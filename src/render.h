@@ -43,9 +43,10 @@ inline void upload(Mesh& m, bool dyn = false) {
   for (int k = 0; k < 5; k++) glEnableVertexAttribArray(k);
   glVertexAttribPointer(0, 3, GL_FLOAT, 0, 36, 0); glVertexAttribPointer(1, 3, GL_FLOAT, 0, 36, (void*)12);
   glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, 1, 36, (void*)24); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, 0, 36, (void*)28); glVertexAttribPointer(4, 4, GL_UNSIGNED_BYTE, 1, 36, (void*)32);
+  if (!dyn) { std::vector<Vtx>().swap(m.v); std::vector<uint32_t>().swap(m.i); } // the graphics card has it now
 }
 struct Renderer {
-  Prog mesh, depth, sky, fx, down, up, post; GLuint faceT = 0; float faceUV[8] = {}; GLuint shTex = 0, shFbo = 0, msFbo = 0, msC = 0, msD = 0, hdrT = 0, hdrF = 0, rfT = 0, rfF = 0, rfD = 0, fxVao, fxVbo, nullVao; GLuint blT[6] = {}, blF[6] = {}; int blW[6], blH[6];
+  Prog mesh, depth, sky, fx, down, up, post, ao, aob; GLuint dpT = 0, aoT[2] = {}, aoF[2] = {}; GLuint faceT = 0, matT = 0; bool matOn = false; float faceUV[8] = {}; GLuint shTex = 0, shFbo = 0, msFbo = 0, msC = 0, msD = 0, hdrT = 0, hdrF = 0, rfT = 0, rfF = 0, rfD = 0, fxVao, fxVbo, nullVao; GLuint blT[6] = {}, blF[6] = {}; int blW[6], blH[6];
   int W = 0, H = 0, cw = 0, ch = 0; float scale = 1; bool reflect = true, hdr = false; Fx fxq; M4 VP; Prog* cur = nullptr; std::function<void(const M4&, const M4&)> extra; int pass = 0; static const int SH = 2048;
   GLuint tex(int w, int h, GLenum in, GLenum f, GLenum t, bool lin = true) { GLuint x; glGenTextures(1, &x); glBindTexture(GL_TEXTURE_2D, x); glTexImage2D(GL_TEXTURE_2D, 0, in, w, h, 0, f, t, 0); GLint q = lin ? GL_LINEAR : GL_NEAREST; glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, q); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, q); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); return x; }
   GLuint colorTex(int w, int h) { return hdr ? tex(w, h, GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT) : tex(w, h, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE); }
@@ -54,7 +55,7 @@ struct Renderer {
     EmscriptenWebGLContextAttributes a; emscripten_webgl_init_context_attributes(&a); a.majorVersion = 2; a.antialias = 0; a.alpha = 0; a.depth = 0; a.powerPreference = EM_WEBGL_POWER_PREFERENCE_HIGH_PERFORMANCE;
     auto c = emscripten_webgl_create_context("#c", &a); if (c <= 0) return false; emscripten_webgl_make_context_current(c);
     hdr = emscripten_webgl_enable_extension(c, "EXT_color_buffer_float") || emscripten_webgl_enable_extension(c, "EXT_color_buffer_half_float");
-    mesh.make(VS_MESH, FS_MESH); depth.make(VS_MESH, FS_DEPTH); sky.make(VS_FULL, FS_SKY); fx.make(VS_FX, FS_FX); down.make(VS_FULL, FS_DOWN); up.make(VS_FULL, FS_UP); post.make(VS_FULL, FS_POST);
+    mesh.make(VS_MESH, FS_MESH); depth.make(VS_MESH, FS_DEPTH); sky.make(VS_FULL, FS_SKY); fx.make(VS_FX, FS_FX); down.make(VS_FULL, FS_DOWN); up.make(VS_FULL, FS_UP); post.make(VS_FULL, FS_POST); ao.make(VS_FULL, FS_AO); aob.make(VS_FULL, FS_AOB);
     shTex = tex(SH, SH, GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
     glGenFramebuffers(1, &shFbo); glBindFramebuffer(GL_FRAMEBUFFER, shFbo); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, shTex, 0);
     glGenVertexArrays(1, &nullVao); glGenVertexArrays(1, &fxVao); glGenBuffers(1, &fxVbo); glBindVertexArray(fxVao); glBindBuffer(GL_ARRAY_BUFFER, fxVbo);
@@ -64,9 +65,9 @@ struct Renderer {
   }
   void resize(int w, int h) {
     if (w == W && h == H) return;
-    if (W) { GLuint t[] = {hdrT, rfT}; glDeleteTextures(2, t); glDeleteTextures(6, blT); GLuint f[] = {msFbo, hdrF, rfF}; glDeleteFramebuffers(3, f); glDeleteFramebuffers(6, blF); GLuint r[] = {msC, msD, rfD}; glDeleteRenderbuffers(3, r); }
+    if (W) { GLuint t[] = {hdrT, rfT, dpT, aoT[0], aoT[1]}; glDeleteTextures(5, t); glDeleteFramebuffers(2, aoF); glDeleteTextures(6, blT); GLuint f[] = {msFbo, hdrF, rfF}; glDeleteFramebuffers(3, f); glDeleteFramebuffers(6, blF); GLuint r[] = {msC, msD, rfD}; glDeleteRenderbuffers(3, r); }
     W = w; H = h; GLenum in = hdr ? GL_RGBA16F : GL_RGBA8;
-    hdrT = colorTex(W, H); hdrF = fbo(hdrT);
+    hdrT = colorTex(W, H); hdrF = fbo(hdrT); dpT = tex(W, H, GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, false); glBindFramebuffer(GL_FRAMEBUFFER, hdrF); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, dpT, 0); for (int k = 0; k < 2; k++) { aoT[k] = tex(W / 2, H / 2, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE); aoF[k] = fbo(aoT[k]); }
     GLint ms = 0; glGetInternalformativ(GL_RENDERBUFFER, in, GL_SAMPLES, 1, &ms); ms = std::min(ms, 4);
     glGenFramebuffers(1, &msFbo); glBindFramebuffer(GL_FRAMEBUFFER, msFbo); glGenRenderbuffers(1, &msC); glGenRenderbuffers(1, &msD);
     glBindRenderbuffer(GL_RENDERBUFFER, msC); glRenderbufferStorageMultisample(GL_RENDERBUFFER, ms, in, W, H); glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, msC);
@@ -92,7 +93,7 @@ struct Renderer {
       use(mesh); mesh.m("uVP", vp); mesh.m("uSVP", S); mesh.f("uOut", 0); mesh.f("uAsm", F.asmT); mesh.f("uCheer", F.cheer); mesh.v3("uCam", ps == 1 ? V3{F.eye.x, F.eye.y, F.eye.z} : F.eye); mesh.v3("uSun", sun); mesh.v3("uFog", F.fog); mesh.v3("uAmb", F.amb); mesh.v2("uRes", W, H); mesh.f("uT", F.t); mesh.f("uFlash", 0); mesh.f("uSlow", F.slow); mesh.f("uReflOn", reflect); mesh.i("uPass", ps); mesh.v3("uRim", F.amb); mesh.v3("uLin", {.02f, .12f, .10f}); mesh.f("uBurn", 0); mesh.v3("uGlow", {1, 1, 1});
       float a[32], c[24]; for (int k = 0; k < 8; k++) { auto& l = k < 4 ? F.L[k] : F.S[k - 4]; a[k * 4] = l.p.x; a[k * 4 + 1] = l.p.y; a[k * 4 + 2] = l.p.z; a[k * 4 + 3] = l.i; c[k * 3] = l.c.r; c[k * 3 + 1] = l.c.g; c[k * 3 + 2] = l.c.b; }
       glUniform4fv(mesh.u("uL"), 8, a); glUniform3fv(mesh.u("uLC"), 8, c); glUniform4fv(mesh.u("uWave"), 1, F.wave);
-      mesh.i("uShadow", 0); mesh.i("uRefl", 1); mesh.i("uFace", 2); glUniform4fv(mesh.u("uFu"), 1, faceUV); glUniform4fv(mesh.u("uFv"), 1, faceUV + 4); glActiveTexture(GL_TEXTURE2); glBindSampler(2, 0); glBindTexture(GL_TEXTURE_2D, faceT); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, shTex); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, ps == 1 ? 0 : rfT); glActiveTexture(GL_TEXTURE0);
+      mesh.i("uShadow", 0); mesh.i("uRefl", 1); mesh.i("uFace", 2); glUniform4fv(mesh.u("uFu"), 1, faceUV); glUniform4fv(mesh.u("uFv"), 1, faceUV + 4); mesh.i("uTex", 3); mesh.f("uTexOn", matOn && scale >= .6f); glActiveTexture(GL_TEXTURE2); glBindSampler(2, 0); glBindTexture(GL_TEXTURE_2D, faceT); glActiveTexture(GL_TEXTURE3); glBindSampler(3, 0); glBindTexture(GL_TEXTURE_2D_ARRAY, matT); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, shTex); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, ps == 1 ? 0 : rfT); glActiveTexture(GL_TEXTURE0);
     };
     if (reflect) {
       M4 mir; mir.m[5] = -1; M4 rvp = VP * mir;
@@ -100,13 +101,16 @@ struct Renderer {
     }
     glBindFramebuffer(GL_FRAMEBUFFER, msFbo); glViewport(0, 0, W, H); glClear(GL_DEPTH_BUFFER_BIT); setup(VP, 2); pass = 2; scene(2);
     drawSky(F, 1); flush(VP, true); if (extra) { extra(P, V); glBindFramebuffer(GL_FRAMEBUFFER, msFbo); glActiveTexture(GL_TEXTURE0); glDepthMask(1); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); }
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, msFbo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, hdrF); glBlitFramebuffer(0, 0, W, H, 0, 0, W, H, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, msFbo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, hdrF); glBlitFramebuffer(0, 0, W, H, 0, 0, W, H, GL_COLOR_BUFFER_BIT, GL_NEAREST); bool deep = scale >= .75f; if (deep) glBlitFramebuffer(0, 0, W, H, 0, 0, W, H, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
     glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE);
+    if (deep) { V3 z = norm(F.at - F.eye), up{sinf(F.roll), cosf(F.roll), 0}, x = norm(cross(z, up)), y = cross(x, z); float t = tanf(F.fov * D2R / 2); glViewport(0, 0, W / 2, H / 2); glActiveTexture(GL_TEXTURE1); glBindSampler(1, 0); glBindTexture(GL_TEXTURE_2D, shTex); glActiveTexture(GL_TEXTURE0); glBindSampler(0, 0); glBindTexture(GL_TEXTURE_2D, dpT);
+      glBindFramebuffer(GL_FRAMEBUFFER, aoF[0]); use(ao); ao.i("uD", 0); ao.i("uShadow", 1); ao.v2("uPx", 1.f / W, 1.f / H); ao.v2("uTn", t * W / H, t); ao.v3("uEye", F.eye); ao.v3("uX", x); ao.v3("uY", y); ao.v3("uZ", z); ao.v3("uSun", sun); ao.m("uSVP", S); full();
+      glBindFramebuffer(GL_FRAMEBUFFER, aoF[1]); use(aob); aob.i("uA", 1); aob.i("uD", 0); aob.v2("uPx", 2.f / W, 2.f / H); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, aoT[0]); glActiveTexture(GL_TEXTURE0); full(); }
     use(down); down.i("uA", 0); GLuint src = hdrT; int sw = W, sh = H;
     for (int k = 0; k < 6; k++) { glBindFramebuffer(GL_FRAMEBUFFER, blF[k]); glViewport(0, 0, blW[k], blH[k]); glBindTexture(GL_TEXTURE_2D, src); down.v2("uPx", 1.f / sw, 1.f / sh); down.f("uFirst", k == 0); full(); src = blT[k]; sw = blW[k]; sh = blH[k]; }
     use(up); up.i("uA", 0); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE);
     for (int k = 5; k > 0; k--) { glBindFramebuffer(GL_FRAMEBUFFER, blF[k - 1]); glViewport(0, 0, blW[k - 1], blH[k - 1]); glBindTexture(GL_TEXTURE_2D, blT[k]); up.v2("uPx", 1.f / blW[k], 1.f / blH[k]); full(); }
-    glDisable(GL_BLEND); glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, cw, ch); use(post); post.i("uA", 0); post.i("uBl", 1); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, blT[0]); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, hdrT);
+    glDisable(GL_BLEND); glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, cw, ch); use(post); post.i("uA", 0); post.i("uBl", 1); post.i("uAO", 2); post.f("uAOn", deep); post.v3("uShaft", {F.fog.x * 1.3f + .13f, F.fog.y * 1.2f + .105f, F.fog.z * 1.0f + .07f}); glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, aoT[1]); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, blT[0]); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, hdrT);
     post.f("uT", F.t); post.f("uHurt", F.hurt); post.f("uSlow", F.slow); post.f("uPunch", F.punch); post.f("uFade", F.fade); full(); fxq.v.clear();
   }
   void flush(const M4& vp, bool up) {

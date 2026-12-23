@@ -7,6 +7,11 @@
 - Dashing just as a strike lands opens nearby guards. Strikes from behind do extra damage
 - Wardens hit harder and healing between waves is lower
 - The inside of the coat no longer catches light
+- New weapons: twin pistols that fire while running, jumping and wall-running, and a katana with a dash-through cut
+- Weapon tiers: Common on the ground, Rare on raised spots, Relic on hanging shelves reached by launch pad or wall-run, with a Warden sent to guard them
+- Graphics: original stone, flagstone, oak and metal textures, worn block edges, staggered masonry, carved pillars, statues, banners, shields, rubble and iron braziers
+- Graphics: contact shadows, light shafts, and a ruined citadel on the horizon in all four arenas
+- Automatic quality settles on one level instead of switching back and forth
 
 ## Patch 1.2
 

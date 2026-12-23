@@ -41,6 +41,8 @@ const A = (() => {
       case 17: O('sawtooth', 55, 110, .1, .3, .9); O('sawtooth', 82.5, 165, .1, .22, .9); O('sine', 50, 28, .001, 1.2, .9); N('lowpass', 200, 3000, .7, .3, .5, .6); break;
       case 18: for (const [i, n] of [69, 74, 77, 81].entries()) osc(0, t + i * .05, 'sine', hz(n) * p, hz(n) * p, .003, .14, .35); break;
       case 19: for (let i = 0; i < 5; i++) nz(t + i * .032, 'bandpass', R(1800, 5200), R(800, 2400), 3, .001, .4, .045); O('sawtooth', 1900, 90, .001, .16, .16); break;
+      case 23: O('square', 210 * p, 48, .001, .42, .07); O('sine', 130 * p, 42, .001, .8, .13); N('highpass', 2600, 900, .6, .001, .55, .05); N('lowpass', 1500, 160, .6, .001, .75, .14); nz(t + .02, 'bandpass', 900, 260, .8, .01, .16 + .1 * b, .38, rev); break;
+      case 24: N('bandpass', 2600 * p, 6800 * p, 2.2, .03, .34, .12); O('triangle', 2300 * p, 3300 * p, .02, .05, .16); break;
       case 21: N('bandpass', 700, 1700, 1.6, .05, .36, .30); N('lowpass', 300, 120, .6, .01, .5, .22); break;
       case 22: { const big = b || 0; N('lowpass', 1500 * p, 160, .6, .001, .7 + .4 * big, .16 + .5 * big); N('highpass', 2600, 1600, .7, .001, .30, .07); for (let i = 0; i < 5 + 10 * big; i++) nz(t + R(.01, .12 + .6 * big), 'bandpass', R(300, 1500), R(150, 500), 2.4, .001, R(.12, .35), R(.03, .09)); if (big) O('sine', 74, 26, .002, 1, .7); } break;
       case 20: { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1500, t + .3); f.frequency.linearRampToValueAtTime(180, t + 1.4); f.connect(fx); for (const q of [46, 49, 69, 92.5]) osc(0, t, 'sawtooth', q * p * 1.3, q * p * .8, .12, .28, 1.3, f); nz(t, 'bandpass', 700, 200, .8, .1, .5, 1.2, f); } break;
