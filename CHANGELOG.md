@@ -23,8 +23,9 @@
 - Ranks: renown from every run is kept and unlocks lasting boons
 - Hits freeze only the two fighters involved, bodies rock when struck, and limbs follow through on springs
 - Phones have their own rendering path: stone textures and full characters always on, higher resolution, sharpening and a brighter picture
-- Full screen button on the title, during play and in the pause menu, with a clear message when a browser refuses
-- Pause, mute and full screen can be tapped during a fight on phones
+- Touch controls scale to the space a phone really has, and no longer sit under pause and mute
+- Weapon markers no longer print over each other
+- Pause and mute can be tapped during a fight on phones
 - Automatic quality climbs back after a slow spell, on every device
 - The world tree's roots are solid and can be walked on
 

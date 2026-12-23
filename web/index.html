@@ -3,9 +3,10 @@
 <title>Viking Protocol</title>
 <meta name="claude:search" content="Viking Protocol is a third-person 3D action game played in the browser. You start with bare fists in a huge stone arena, run along walls, hunt for weapons and fight waves of bone-masked Wardens while columns fall, floors crumble and a crowd roars. Runes between waves and a boss every fifth wave. Dark, grounded look. Keyboard, mouse, gamepad and landscape touch controls. Arena brawler, hack and slash, wave survival.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Viking Protocol">
 <link href="https://fonts.googleapis.com/css2?family=Germania+One&family=Saira+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--ink:#eaf6f0;--dim:#9dbbb0;--jade:#3df0b0;--gold:#ffc45c;--ember:#ff5a36;--deep:#04110f;--l:max(20px,env(safe-area-inset-left));--r:max(20px,env(safe-area-inset-right));--t:max(18px,env(safe-area-inset-top));--b:max(20px,env(safe-area-inset-bottom))}
+:root{--k:1;color-scheme:dark;--ink:#eaf6f0;--dim:#9dbbb0;--jade:#3df0b0;--gold:#ffc45c;--ember:#ff5a36;--deep:#04110f;--l:max(20px,env(safe-area-inset-left));--r:max(20px,env(safe-area-inset-right));--t:max(18px,env(safe-area-inset-top));--b:max(20px,env(safe-area-inset-bottom))}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;background:var(--deep);overflow:hidden;overscroll-behavior:none}
 body{color:var(--ink);font:500 17px/1.4 "Saira Condensed","Arial Narrow",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -23,7 +24,6 @@ button.go{background:var(--gold);color:#1b1204;border-color:var(--gold);font-siz
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .arenas button[aria-pressed=true],.seg button[aria-pressed=true]{background:#1a5a48;border-color:var(--jade)}
   .rk{display:grid;justify-content:start;grid-template-columns:auto 170px;gap:4px 14px;align-items:center;color:var(--dim)}.rk b{color:var(--gold);font-size:1.15em}.rk i{height:6px;background:#0c2622;display:block}.rk u{display:block;height:100%;background:var(--gold)}.rk span{grid-column:1/-1}.ov .rk{justify-content:center;justify-items:center;grid-template-columns:auto 220px}.ov .rk i{width:100%}
-#fsn{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);z-index:20;max-width:min(560px,88vw);padding:12px 18px;background:#04110ff2;border:1px solid var(--gold);color:var(--ink);text-align:center}
 #best{color:var(--gold);min-height:1.4em}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:16px;justify-items:center;background:var(--deep);z-index:9;transition:opacity .7s;text-align:center;padding:24px}
 #load .six{display:grid;grid-template-columns:repeat(3,22px);gap:9px}#load i{height:22px;background:var(--gold);animation:pop 1.2s infinite both}
@@ -38,7 +38,7 @@ button.go{background:var(--gold);color:#1b1204;border-color:var(--gold);font-siz
 #vit label{display:flex;justify-content:space-between;font-size:15px;color:var(--dim);margin-top:8px}#hpn{font-size:30px;color:var(--ink);line-height:1}
 .full{animation:glow .7s infinite alternate}@keyframes glow{to{filter:brightness(1.7) drop-shadow(0 0 7px var(--gold))}}
 #wv{position:absolute;left:var(--l);top:var(--t)}#wv .big{font-size:42px}#wv span{color:var(--dim)}
-#sc{position:absolute;right:calc(var(--r) + 156px);top:var(--t);text-align:right}#sc .big{font-size:34px;font-variant-numeric:tabular-nums}#sc span{color:var(--dim)}
+#sc{position:absolute;right:calc(var(--r) + 104px);top:var(--t);text-align:right}#sc .big{font-size:34px;font-variant-numeric:tabular-nums}#sc span{color:var(--dim)}
 #top{position:absolute;right:var(--r);top:var(--t);display:flex;gap:8px;pointer-events:auto}#top button{width:44px;min-height:44px;padding:0;display:grid;place-items:center}#top svg{width:20px;fill:currentColor}
 #cmb{position:absolute;right:calc(var(--r) + 8px);top:30%;text-align:right;transition:opacity .2s;opacity:0}#cmb .big{font-size:44px;color:#efe6d2;text-shadow:0 2px 8px #000}#cmb .bar{width:130px;height:6px;margin-left:auto}#cmb em{font:400 19px "Germania One",sans-serif;display:block}
 #cmb.hit .big{animation:hit .16s}@keyframes hit{0%{transform:scale(1.35)}}
@@ -55,7 +55,7 @@ button.go{background:var(--gold);color:#1b1204;border-color:var(--gold);font-siz
 #own{position:absolute;left:var(--l);top:calc(var(--t) + 74px);display:flex;flex-direction:column;gap:3px;color:var(--gold);font-size:15px}
 #pk div{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;color:var(--gold);font-size:15px;text-shadow:0 1px 5px #000;will-change:transform}#pk svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 1px 3px #000)}.w u{position:absolute;left:0;bottom:0;height:4px;width:100%;background:currentColor;transform-origin:0 50%}
 #yt{position:fixed;left:var(--l);top:calc(var(--t) + 84px);width:300px;z-index:6;background:#000;border:1px solid #ffffff3a}#yt iframe{display:block;width:300px;height:200px;border:0}#yt button{width:100%;min-height:36px;font-size:15px;border:0}#ylink{min-height:46px;width:min(320px,70vw);background:#04110f;color:var(--ink);border:1px solid #2f6b58;padding:0 12px;font:500 16px 'Saira Condensed',sans-serif;user-select:text;-webkit-user-select:text}
-body.side{position:fixed;left:0;top:0;transform-origin:0 0}
+body.side{--l:max(20px,env(safe-area-inset-top));--r:max(20px,env(safe-area-inset-bottom));--t:max(18px,env(safe-area-inset-right));--b:max(20px,env(safe-area-inset-left));position:fixed;left:0;top:0;transform-origin:0 0}
 #mob b{background:#efe6d2}#mob.lo b{background:#8b5a4a}
 /* overlays */
 .ov{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:22px;background:#020b0acc;text-align:center;overflow:auto;touch-action:pan-y;z-index:5}.ov h2{font-size:clamp(44px,7vw,82px)}.ov p{margin:0;font-size:19px;color:#cfe5db;max-width:46ch}
@@ -68,7 +68,7 @@ body.side{position:fixed;left:0;top:0;transform-origin:0 0}
 #pause{background:#020b0af0}
 /* touch */
 #hud{z-index:3;pointer-events:none}#touch{position:fixed;inset:0;display:none;z-index:2}body.touch #touch.on{display:block}
-#stick{position:absolute;width:130px;height:130px;border-radius:50%;border:2px solid #ffffff3d;background:#04110f55;left:calc(var(--l) + 10px);bottom:calc(var(--b) + 64px)}#stick i{position:absolute;left:35px;top:35px;width:56px;height:56px;border-radius:50%;background:#d8fff0a8}
+#stick{position:absolute;width:130px;height:130px;border-radius:50%;border:2px solid #ffffff3d;background:#04110f55;left:calc(var(--l) + 10px);bottom:calc(var(--b) + 64px)}#stick{transform:scale(var(--k));transform-origin:0 100%}#stick i{position:absolute;left:35px;top:35px;width:56px;height:56px;border-radius:50%;background:#d8fff0a8}
 .tb{position:absolute;border-radius:50%;background:#04110f8c;border:2px solid #ffffff4a;display:grid;place-items:center;color:var(--ink);font-size:15px;font-weight:600}.tb.dn{background:#1a5a48}.tb svg{width:52%;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 body.touch #wps,body.touch #abl,body.touch #tip.k{display:none}body.touch #hpn{display:none}body.touch #vit{bottom:auto;top:calc(var(--t) + 62px);width:min(210px,40vw)}body.touch #own{top:calc(var(--t) + 118px);font-size:14px}body.touch #cmb{right:auto;left:50%;top:calc(var(--t) + 58px);transform:translateX(-50%);text-align:center}body.touch #cmb .big{font-size:44px}body.touch #cmb em{font-size:18px}body.touch #cmb .bar{margin:auto;width:90px}body.touch #vit label{display:none}body.touch #tip{bottom:auto;top:24%}
 @media(max-width:1180px){#vit{width:24vw}#vit label span{display:none}.w,.a{width:50px;height:56px}.w svg,.a svg{width:28px}#abl{left:46%}}
@@ -85,12 +85,11 @@ body.touch #wps,body.touch #abl,body.touch #tip.k{display:none}body.touch #hpn{d
   <h1>Viking <br>Protocol</h1>
   <p>The Wardens never stop coming. Find a weapon, use the walls, stay alive.</p>
   <div class="row arenas" id="ars"></div>
-  <div class="row"><button class="go" id="play">Enter the hall</button><button id="how">Controls and sound</button><button id="fst">Full screen</button></div>
+  <div class="row"><button class="go" id="play">Enter the hall</button><button id="how">Controls and sound</button></div>
   <div id="rk" class="rk"></div>
   <div id="best"></div>
 </main>
 
-<div id="fsn" role="status" hidden></div>
 <div id="hud" class="layer" hidden>
   <div id="wv"><div class="big" id="wn">Wave 1</div><span id="wl"></span></div><div id="own"></div>
   <div id="sc"><div class="big" id="sn">0</div><span id="sb"></span></div>
@@ -100,7 +99,7 @@ body.touch #wps,body.touch #abl,body.touch #tip.k{display:none}body.touch #hpn{d
   <div id="tip" class="k" style="opacity:0"></div>
   <div id="vit"><div id="hpn">100</div><div class="bar" id="hpb"><s></s><b></b></div><label>Momentum<span id="mol">Move to hit harder</span></label><div class="bar sm m" id="mob"><b></b></div><label>Focus<span>Slows time</span></label><div class="bar sm f" id="fcb"><b></b></div><label>Rage<span id="rgl">Fills as you fight</span></label><div class="bar sm g" id="rgb"><b></b></div></div>
   <div id="pk"></div><div id="abl"></div><div id="wps"></div>
-  <div id="top"><button id="fs" aria-label="Full screen"></button><button id="mute" aria-label="Mute sound"></button><button id="pz" aria-label="Pause"><svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button></div>
+  <div id="top"><button id="mute" aria-label="Mute sound"></button><button id="pz" aria-label="Pause"><svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button></div>
 </div>
 <div id="yt" hidden><div id="ytf"></div><button id="yoff">Stop YouTube, use game music</button></div>
 <div id="touch"><div id="stick"><i></i></div></div>
@@ -113,7 +112,7 @@ body.touch #wps,body.touch #abl,body.touch #tip.k{display:none}body.touch #hpn{d
   <div class="row" id="radl" style="justify-content:center" hidden><input id="ylink" type="text" placeholder="Paste a YouTube playlist link" autocomplete="off"><button id="ygo">Play</button></div>
   <p id="ymsg" hidden></p><p id="mcr" hidden></p><p style="font-size:14px;color:var(--dim)">Physics: Jolt. Motion: ozz-animation and Quaternius. Effects: Effekseer, with samples by NextSoft, Pierre and AndrewFM.</p>
   <div class="row seg" id="ql" style="justify-content:center"></div>
-  <div class="row" style="justify-content:center"><button class="go" id="resume">Resume</button><button id="fsp">Full screen</button><button id="quit">Quit to title</button></div></section>
+  <div class="row" style="justify-content:center"><button class="go" id="resume">Resume</button><button id="quit">Quit to title</button><claude-share></claude-share></div></section>
 <section id="over" class="layer ov" hidden><h2>You fell</h2><p id="ot"></p><div id="stats"></div><div id="rk2" class="rk"></div><div class="row" style="justify-content:center"><button class="go" id="again">Fight again</button><button id="home">Title screen</button></div></section>
 <script src="audio.js"></script>
 <script>
@@ -162,20 +161,12 @@ function lock(){if(touch)return;try{const p=$('c').requestPointerLock();p&&p.cat
 // phones always play in landscape. Held upright, the whole game is drawn sideways; fullscreen and a real lock are used where allowed
 const upright=()=>touch&&innerHeight>innerWidth&&Math.min(innerWidth,innerHeight)<600,vw=()=>upright()?innerHeight:innerWidth,vh=()=>upright()?innerWidth:innerHeight,pt=e=>upright()?[e.clientY,innerWidth-e.clientX]:[e.clientX,e.clientY];
 function turn(){const u=upright(),b=document.body.style;document.body.classList.toggle('side',u);b.width=u?innerHeight+'px':'';b.height=u?innerWidth+'px':'';b.transform=u?`translateX(${innerWidth}px) rotate(90deg)`:'';if(M)size()}
-// full screen: tried at the start of a run on phones, and on the button everywhere. Older Safari uses its own names
-const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement,fsAsk=()=>{const d=document.documentElement;return d.requestFullscreen||d.webkitRequestFullscreen};
-let fsWant=store.g('fs',touch),fsT=0;
-function fsNote(t){const n=$('fsn');n.textContent=t;show('fsn',1);clearTimeout(fsT);fsT=setTimeout(()=>show('fsn',0),6500)}
-function fsEnter(tell){const d=document.documentElement,f=fsAsk(),no=()=>{if(tell)fsNote('This browser does not allow full screen on this page. Try the link in Chrome, or in Safari on an iPad or computer. On iPhone, turn it sideways for the largest view.')},lk=()=>{if(touch)try{screen.orientation.lock('landscape').catch(()=>{})}catch{}};if(fsEl())return lk();if(!f)return no();try{const p=f.call(d,{navigationUI:'hide'});if(p&&p.then)p.then(lk).catch(no);else setTimeout(()=>fsEl()?lk():no(),500)}catch{no()}}
-function fsToggle(){if(fsEl()){fsWant=false;(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{fsWant=true;fsEnter(true)}store.s('fs',fsWant)}
-const fsIcon=()=>{const on=!!fsEl();$('fs').innerHTML=`<svg viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="2.4" d="${on?'M8 2v6H2M12 2v6h6M8 18v-6H2M12 18v-6h6':'M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5'}"/></svg>`;$('fs').setAttribute('aria-label',on?'Leave full screen':'Full screen');for(const n of['fst','fsp'])$(n).textContent=on?'Leave full screen':'Full screen'};
-for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,()=>{fsIcon();if(M){size();setTimeout(size,350)}});
-function wide(){if(fsWant)fsEnter(false)}
+function wide(){if(!touch)return;const d=document.documentElement,lk=()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch{}};try{const p=d.requestFullscreen&&!document.fullscreenElement?d.requestFullscreen({navigationUI:'hide'}):0;p&&p.then?p.then(lk).catch(()=>{}):lk()}catch{}}
 addEventListener('resize',turn);
 function start(){A.init();wide();own={};$('own').innerHTML='';show('title',0);show('over',0);show('hud',1);run=true;paused=false;M._g_pause(0);M._g_rank(rkOf(ren));M._g_start(ar);if(touch)$('touch').classList.add('on');else lock();A.level(1);$('c').focus()}
 function pause(v){if(!run&&v&&mode)return;paused=v;M._g_pause(v?1:0);show('pause',v);A.duck(v);if(v){if(document.pointerLockElement)document.exitPointerLock();$('ph').textContent=run?'Paused':'Controls and sound';$('resume').textContent=run?'Resume':'Back';show('quit',run);$('touch').classList.remove('on')}else if(run){if(touch)$('touch').classList.add('on');else lock()}}
 function title(){run=false;paused=false;M._g_pause(0);M._g_title();M._g_arena(ar);show('pause',0);show('over',0);show('hud',0);show('rune',0);show('title',1);$('touch').classList.remove('on');A.duck(0);A.level(0);pick()}
-$('play').onclick=start;$('again').onclick=start;$('home').onclick=title;$('quit').onclick=title;$('resume').onclick=()=>{pause(false);wide()};for(const n of['fs','fst','fsp'])$(n).onclick=fsToggle;fsIcon();$('how').onclick=()=>{A.init();pause(true)};$('pz').onclick=()=>pause(true);
+$('play').onclick=start;$('again').onclick=start;$('home').onclick=title;$('quit').onclick=title;$('resume').onclick=()=>pause(false);$('how').onclick=()=>{A.init();pause(true)};$('pz').onclick=()=>pause(true);
 // ---- YouTube radio: YouTube's own visible player. No audio is copied or stored ----
 const YT=[['Cyberpunk mix','PLRPR8uJQx5tEj01Eb3rCjGwd2s8yrJ_Gc'],['Hacking beats','PLo_jEktp4IqwXCe8U0XaaBrzU3RRKx2t1']];let yblock=false;
 const ysay=t=>{$('ymsg').textContent=t;show('ymsg',!!t)};
@@ -198,9 +189,9 @@ addEventListener('wheel',e=>{if(run&&!paused&&Math.abs(e.deltaY)>20&&performance
 let hadLock=false;document.addEventListener('pointerlockchange',()=>{const l=!!document.pointerLockElement;if(hadLock&&!l&&run&&!paused&&$('rune').hidden&&hud()[1]>0)pause(true);hadLock=l});
 // ---- touch ----
 const TB=[[0,'fist',84,18,22],[1,'hvy',66,112,16],[2,'jump',62,96,92],[3,'dash',66,24,118],[4,'slow',50,22,200],[5,'shock',50,84,176],[6,'rage',50,142,140],[7,'swap',46,182,24]];let sx=0,sy=0;
-for(const[b,k,s,r,bt]of TB){const e=document.createElement('div');e.className='tb';e.id='tb'+b;e.innerHTML=svg(k);e.style.cssText=`width:${s}px;height:${s}px;right:calc(var(--r) + ${r}px);bottom:calc(var(--b) + ${bt}px)`;e.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();e.classList.add('dn');M._g_btn(b);if(b==0)fire=true;if(b==3)M._g_sprint(1)});for(const n of['pointerup','pointercancel','pointerleave'])e.addEventListener(n,()=>{e.classList.remove('dn');if(b==0)fire=false;if(b==3)M._g_sprint(0)});$('touch').append(e)}
+for(const[b,k,s,r,bt]of TB){const e=document.createElement('div');e.className='tb';e.id='tb'+b;e.innerHTML=svg(k);e.style.cssText=`width:calc(${s}px*var(--k));height:calc(${s}px*var(--k));right:calc(var(--r) + ${r}px*var(--k));bottom:calc(var(--b) + ${bt}px*var(--k))`;e.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();e.classList.add('dn');M._g_btn(b);if(b==0)fire=true;if(b==3)M._g_sprint(1)});for(const n of['pointerup','pointercancel','pointerleave'])e.addEventListener(n,()=>{e.classList.remove('dn');if(b==0)fire=false;if(b==3)M._g_sprint(0)});$('touch').append(e)}
 let mvId=null,lkId=null,ox=0,oy=0,lx=0,ly=0;const T=$('touch'),st=$('stick'),nub=q('i',st);
-T.addEventListener('pointerdown',e=>{const[px,py]=pt(e);if(px<vw()*.42&&mvId===null){mvId=e.pointerId;ox=px;oy=py;st.style.cssText=`left:${ox-65}px;top:${oy-65}px;bottom:auto`}else if(lkId===null){lkId=e.pointerId;lx=px;ly=py}try{T.setPointerCapture(e.pointerId)}catch{}});
+T.addEventListener('pointerdown',e=>{const[px,py]=pt(e);if(px<vw()*.42&&mvId===null){mvId=e.pointerId;ox=px;oy=py;st.style.cssText=`left:${ox-st.offsetWidth/2}px;top:${oy-st.offsetHeight/2}px;bottom:auto;transform-origin:center`}else if(lkId===null){lkId=e.pointerId;lx=px;ly=py}try{T.setPointerCapture(e.pointerId)}catch{}});
 T.addEventListener('pointermove',e=>{const[px,py]=pt(e);if(e.pointerId===mvId){let x=px-ox,y=py-oy,l=Math.hypot(x,y),k=l>52?52/l:1;x*=k;y*=k;sx=x/52;sy=-y/52;nub.style.transform=`translate(${x}px,${y}px)`}else if(e.pointerId===lkId){const k=.0065*sens;M._g_look((px-lx)*k,(py-ly)*k);lx=px;ly=py}});
 for(const n of['pointerup','pointercancel'])T.addEventListener(n,e=>{if(e.pointerId===mvId){mvId=null;sx=sy=0;nub.style.transform='';st.style.cssText=''}if(e.pointerId===lkId)lkId=null});
 addEventListener('touchstart',()=>setTouch(true),{passive:true});
@@ -219,11 +210,11 @@ function tick(){requestAnimationFrame(tick);pad();const h=hud();mode=h[0];let x=
   set('mo',Math.round(h[47]*40),v=>{q('b',$('mob')).style.transform=`scaleX(${v/40})`;$('mob').classList.toggle('lo',v<14)});
   A.mood(h[44],h[43],!!h[45]);
   set('ch',Math.round(h[26]*50),v=>{[...$('wps').children].forEach((e,i)=>{const u=q('u',e);u.hidden=i!=h[12]||!i;u.style.transform=`scaleX(${v/50})`})});
-  [...$('pk').children].forEach((e,i)=>{const o=28+i*5,w=h[o];if(!w){e.style.opacity=0;return}let x=h[o+1],y=h[o+2],z=h[o+3];if(z<0){x=-x;y=-1}const m=Math.max(Math.abs(x)/.90,Math.abs(y)/.74,z<0?1e-3:0);let off=z<0||m>1;if(off&&m>0){x/=m;y/=m}const X=(x*.5+.5)*vw(),Y=(.5-y*.5)*vh();e.style.transform=`translate(${X-13}px,${Y-13}px)`;e.style.opacity=h[o+4]<4?0:1;set('pi'+i,w,()=>{e.innerHTML=svg(WI[w])+'<span></span>';e.style.color=RCOL[RAR[w]]});set('pd'+i,Math.round(h[o+4]),v=>q('span',e).textContent=v+' m')});
+  const mk=[];[...$('pk').children].forEach((e,i)=>{const o=28+i*5,w=h[o];if(!w){e.style.opacity=0;return}let x=h[o+1],y=h[o+2],z=h[o+3];if(z<0){x=-x;y=-1}const m=Math.max(Math.abs(x)/.90,Math.abs(y)/.74,z<0?1e-3:0);let off=z<0||m>1;if(off&&m>0){x/=m;y/=m}let X=(x*.5+.5)*vw(),Y=(.5-y*.5)*vh();for(const[a,b]of mk)if(Math.abs(X-a)<86&&Math.abs(Y-b)<28)Y=b+(b>vh()/2?-30:30);mk.push([X,Y]);e.style.transform=`translate(${X-13}px,${Y-13}px)`;e.style.opacity=h[o+4]<4?0:1;set('pi'+i,w,()=>{e.innerHTML=svg(WI[w])+'<span></span>';e.style.color=RCOL[RAR[w]]});set('pd'+i,Math.round(h[o+4]),v=>q('span',e).textContent=v+' m')});
   const ab=$('abl').children;set('sl',h[5]+'_'+(h[3]>20),()=>{ab[0].classList.toggle('on',!!h[5]);ab[0].style.opacity=h[3]>20||h[5]?1:.45;$('tb4').classList.toggle('dn',!!h[5]);A.slow(!!h[5])});set('sh',h[6].toFixed(2),v=>{q('i',ab[1]).style.transform=`scaleY(${v})`;ab[1].classList.toggle('rdy',v<=0);$('tb5').style.opacity=v>0?.4:1});set('rr',h[4]>=100||h[18]>0,v=>{ab[2].style.opacity=v?1:.45;ab[2].classList.toggle('rdy',v)});
   set('b',h[13]<0?-1:Math.ceil(h[13]*200),v=>{show('boss',v>=0);if(v>=0)for(const e of $('boss').querySelectorAll('.bar>*'))sc(e,v/200)});
 }
-function size(){const d=Math.min(devicePixelRatio||1,touch?2:1.75);M._g_resize(Math.max(2,Math.round(vw()*d)),Math.max(2,Math.round(vh()*d)))}
+function size(){document.body.style.setProperty('--k',Math.max(.72,Math.min(1,(vh()-22)/370)).toFixed(3));const d=Math.min(devicePixelRatio||1,touch?2:1.75);M._g_resize(Math.max(2,Math.round(vw()*d)),Math.max(2,Math.round(vh()*d)))}
 globalThis.onGameFail=()=>{$('lt').textContent='This game needs WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari.';q('.six').hidden=true};
 // materials: grey JPEGs (colour detail | height) become colour, slope and height for the renderer
 async function mats(){try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='tex.js';s.onload=ok;s.onerror=no;document.head.append(s)});const N=1024,c=document.createElement('canvas');c.width=N*2;c.height=N;const x=c.getContext('2d',{willReadFrequently:true});for(let l=0;l<4;l++){const b=Uint8Array.from(atob(VP_TEX[l]),v=>v.charCodeAt(0));x.drawImage(await createImageBitmap(new Blob([b],{type:'image/jpeg'})),0,0);const d=x.getImageData(0,0,N*2,N).data,P=M._g_texbuf(),o=new Uint8Array(M.HEAPF32.buffer,P,N*N*4),h=(i,j)=>d[((j&N-1)*N*2+N+(i&N-1))*4];for(let j=0,k=0;j<N;j++)for(let i=0;i<N;i++,k+=4){o[k]=d[(j*N*2+i)*4];o[k+1]=Math.max(0,Math.min(255,127.5+(h(i+1,j)-h(i-1,j))*2.4));o[k+2]=Math.max(0,Math.min(255,127.5+(h(i,j+1)-h(i,j-1))*2.4));o[k+3]=h(i,j)}M._g_tex(l);await new Promise(r=>setTimeout(r))}M._g_tex(4);globalThis.VP_TEX=null;const Z=touch?1024:2048,L=VP_SKIN.length;c.width=c.height=1024;for(let l=0;l<L;l++){const b=Uint8Array.from(atob(VP_SKIN[l]),v=>v.charCodeAt(0)),im=await createImageBitmap(new Blob([b],{type:'image/jpeg'}),{resizeWidth:Z,resizeHeight:Z,resizeQuality:'high'});for(let y=0;y<Z;y+=1024)for(let i=0;i<Z;i+=1024){x.drawImage(im,-i,-y);const d=x.getImageData(0,0,1024,1024).data;M.HEAPU8?M.HEAPU8.set(d,M._g_texbuf()):new Uint8Array(M.HEAPF32.buffer).set(d,M._g_texbuf());M._g_skin(Z,L,l,i,y);await new Promise(r=>setTimeout(r))}im.close()}if(L)M._g_skin(Z,L,-1,0,0);globalThis.VP_SKIN=null}catch(e){console.warn('materials unavailable',e&&e.message)}}
