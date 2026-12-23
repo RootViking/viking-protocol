@@ -23,6 +23,7 @@ button.go{background:var(--gold);color:#1b1204;border-color:var(--gold);font-siz
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .arenas button[aria-pressed=true],.seg button[aria-pressed=true]{background:#1a5a48;border-color:var(--jade)}
   .rk{display:grid;justify-content:start;grid-template-columns:auto 170px;gap:4px 14px;align-items:center;color:var(--dim)}.rk b{color:var(--gold);font-size:1.15em}.rk i{height:6px;background:#0c2622;display:block}.rk u{display:block;height:100%;background:var(--gold)}.rk span{grid-column:1/-1}.ov .rk{justify-content:center;justify-items:center;grid-template-columns:auto 220px}.ov .rk i{width:100%}
+#fsn{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);z-index:20;max-width:min(560px,88vw);padding:12px 18px;background:#04110ff2;border:1px solid var(--gold);color:var(--ink);text-align:center}
 #best{color:var(--gold);min-height:1.4em}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:16px;justify-items:center;background:var(--deep);z-index:9;transition:opacity .7s;text-align:center;padding:24px}
 #load .six{display:grid;grid-template-columns:repeat(3,22px);gap:9px}#load i{height:22px;background:var(--gold);animation:pop 1.2s infinite both}
@@ -37,7 +38,7 @@ button.go{background:var(--gold);color:#1b1204;border-color:var(--gold);font-siz
 #vit label{display:flex;justify-content:space-between;font-size:15px;color:var(--dim);margin-top:8px}#hpn{font-size:30px;color:var(--ink);line-height:1}
 .full{animation:glow .7s infinite alternate}@keyframes glow{to{filter:brightness(1.7) drop-shadow(0 0 7px var(--gold))}}
 #wv{position:absolute;left:var(--l);top:var(--t)}#wv .big{font-size:42px}#wv span{color:var(--dim)}
-#sc{position:absolute;right:calc(var(--r) + 104px);top:var(--t);text-align:right}#sc .big{font-size:34px;font-variant-numeric:tabular-nums}#sc span{color:var(--dim)}
+#sc{position:absolute;right:calc(var(--r) + 156px);top:var(--t);text-align:right}#sc .big{font-size:34px;font-variant-numeric:tabular-nums}#sc span{color:var(--dim)}
 #top{position:absolute;right:var(--r);top:var(--t);display:flex;gap:8px;pointer-events:auto}#top button{width:44px;min-height:44px;padding:0;display:grid;place-items:center}#top svg{width:20px;fill:currentColor}
 #cmb{position:absolute;right:calc(var(--r) + 8px);top:30%;text-align:right;transition:opacity .2s;opacity:0}#cmb .big{font-size:44px;color:#efe6d2;text-shadow:0 2px 8px #000}#cmb .bar{width:130px;height:6px;margin-left:auto}#cmb em{font:400 19px "Germania One",sans-serif;display:block}
 #cmb.hit .big{animation:hit .16s}@keyframes hit{0%{transform:scale(1.35)}}
@@ -66,7 +67,7 @@ body.side{position:fixed;left:0;top:0;transform-origin:0 0}
 .vol{display:grid;grid-template-columns:auto 170px;gap:8px 14px;align-items:center}input[type=range]{accent-color:var(--gold);height:30px}
 #pause{background:#020b0af0}
 /* touch */
-#touch{position:fixed;inset:0;display:none}body.touch #touch.on{display:block}
+#hud{z-index:3;pointer-events:none}#touch{position:fixed;inset:0;display:none;z-index:2}body.touch #touch.on{display:block}
 #stick{position:absolute;width:130px;height:130px;border-radius:50%;border:2px solid #ffffff3d;background:#04110f55;left:calc(var(--l) + 10px);bottom:calc(var(--b) + 64px)}#stick i{position:absolute;left:35px;top:35px;width:56px;height:56px;border-radius:50%;background:#d8fff0a8}
 .tb{position:absolute;border-radius:50%;background:#04110f8c;border:2px solid #ffffff4a;display:grid;place-items:center;color:var(--ink);font-size:15px;font-weight:600}.tb.dn{background:#1a5a48}.tb svg{width:52%;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 body.touch #wps,body.touch #abl,body.touch #tip.k{display:none}body.touch #hpn{display:none}body.touch #vit{bottom:auto;top:calc(var(--t) + 62px);width:min(210px,40vw)}body.touch #own{top:calc(var(--t) + 118px);font-size:14px}body.touch #cmb{right:auto;left:50%;top:calc(var(--t) + 58px);transform:translateX(-50%);text-align:center}body.touch #cmb .big{font-size:44px}body.touch #cmb em{font-size:18px}body.touch #cmb .bar{margin:auto;width:90px}body.touch #vit label{display:none}body.touch #tip{bottom:auto;top:24%}
@@ -74,20 +75,22 @@ body.touch #wps,body.touch #abl,body.touch #tip.k{display:none}body.touch #hpn{d
 @media(max-width:760px) and (orientation:portrait) and (pointer:fine){#title{justify-content:flex-end;background:linear-gradient(0deg,#020b0af2 20%,#020b0a99 46%,transparent 66%);gap:14px;padding-left:var(--l)}#title p{font-size:18px}#cards{grid-template-columns:1fr}#cards button{min-height:96px;display:grid;grid-template-columns:52px 1fr;text-align:left;gap:2px 16px;padding:12px 16px;justify-content:start;justify-items:start}#cards svg{width:50px;height:50px;grid-row:1/3}#sc span{display:none}#sc .big{font-size:26px}#wv .big{font-size:32px}#cmb .big{font-size:58px}.w,.a{width:46px;height:50px}.w svg,.a svg{width:26px}#abl{bottom:calc(var(--b) + 76px)}#boss{top:calc(var(--t) + 116px);width:80vw}body.touch #cmb{top:calc(var(--t) + 168px)}#keys{font-size:15px;gap:5px 12px}}
 @media(max-height:820px) and (min-width:700px),(max-width:500px) and (orientation:portrait) and (pointer:coarse){#keys{grid-template-columns:auto auto auto auto}.ov{gap:14px}.ov h2{font-size:48px}}
 @media(max-height:480px),(max-width:500px) and (orientation:portrait) and (pointer:coarse){#stick{width:118px;height:118px;bottom:calc(var(--b) + 4px)}#title h1{font-size:54px}#title{gap:9px;justify-content:center;background:linear-gradient(90deg,#020b0ae6,#020b0a99 40%,transparent 66%)}#title p{font-size:16px}.ov{gap:10px;justify-content:safe center}.ov h2{font-size:38px}#cards{grid-template-columns:repeat(3,minmax(0,220px))}#cards button{min-height:150px;padding:10px;display:flex;text-align:center}#cards svg{width:40px;height:40px}#keys{grid-template-columns:auto auto auto auto;font-size:14px}}
+@media(max-height:375px),(max-width:375px) and (orientation:portrait) and (pointer:coarse){#title h1{font-size:44px;line-height:.95}#title{gap:6px}#title h1{word-spacing:.1em}#title h1 br{display:none}#title p{margin:0}#best{display:none}}
 @media(prefers-reduced-motion:reduce){.full,#load i,#cards button{animation:none}}
 </style></head><body>
 <canvas id="c" tabindex="-1"></canvas>
 <div id="load"><div class="six"><i></i><i style="animation-delay:.1s"></i><i style="animation-delay:.2s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:.4s"></i><i style="animation-delay:.5s"></i></div><div id="lt">Raising the arena</div></div>
 
 <main id="title" class="layer" hidden>
-  <h1>Viking<br>Protocol</h1>
+  <h1>Viking <br>Protocol</h1>
   <p>The Wardens never stop coming. Find a weapon, use the walls, stay alive.</p>
   <div class="row arenas" id="ars"></div>
-  <div class="row"><button class="go" id="play">Enter the hall</button><button id="how">Controls and sound</button></div>
+  <div class="row"><button class="go" id="play">Enter the hall</button><button id="how">Controls and sound</button><button id="fst">Full screen</button></div>
   <div id="rk" class="rk"></div>
   <div id="best"></div>
 </main>
 
+<div id="fsn" role="status" hidden></div>
 <div id="hud" class="layer" hidden>
   <div id="wv"><div class="big" id="wn">Wave 1</div><span id="wl"></span></div><div id="own"></div>
   <div id="sc"><div class="big" id="sn">0</div><span id="sb"></span></div>
@@ -97,7 +100,7 @@ body.touch #wps,body.touch #abl,body.touch #tip.k{display:none}body.touch #hpn{d
   <div id="tip" class="k" style="opacity:0"></div>
   <div id="vit"><div id="hpn">100</div><div class="bar" id="hpb"><s></s><b></b></div><label>Momentum<span id="mol">Move to hit harder</span></label><div class="bar sm m" id="mob"><b></b></div><label>Focus<span>Slows time</span></label><div class="bar sm f" id="fcb"><b></b></div><label>Rage<span id="rgl">Fills as you fight</span></label><div class="bar sm g" id="rgb"><b></b></div></div>
   <div id="pk"></div><div id="abl"></div><div id="wps"></div>
-  <div id="top"><button id="mute" aria-label="Mute sound"></button><button id="pz" aria-label="Pause"><svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button></div>
+  <div id="top"><button id="fs" aria-label="Full screen"></button><button id="mute" aria-label="Mute sound"></button><button id="pz" aria-label="Pause"><svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button></div>
 </div>
 <div id="yt" hidden><div id="ytf"></div><button id="yoff">Stop YouTube, use game music</button></div>
 <div id="touch"><div id="stick"><i></i></div></div>
@@ -110,7 +113,7 @@ body.touch #wps,body.touch #abl,body.touch #tip.k{display:none}body.touch #hpn{d
   <div class="row" id="radl" style="justify-content:center" hidden><input id="ylink" type="text" placeholder="Paste a YouTube playlist link" autocomplete="off"><button id="ygo">Play</button></div>
   <p id="ymsg" hidden></p><p id="mcr" hidden></p><p style="font-size:14px;color:var(--dim)">Physics: Jolt. Motion: ozz-animation and Quaternius. Effects: Effekseer, with samples by NextSoft, Pierre and AndrewFM.</p>
   <div class="row seg" id="ql" style="justify-content:center"></div>
-  <div class="row" style="justify-content:center"><button class="go" id="resume">Resume</button><button id="quit">Quit to title</button></div></section>
+  <div class="row" style="justify-content:center"><button class="go" id="resume">Resume</button><button id="fsp">Full screen</button><button id="quit">Quit to title</button></div></section>
 <section id="over" class="layer ov" hidden><h2>You fell</h2><p id="ot"></p><div id="stats"></div><div id="rk2" class="rk"></div><div class="row" style="justify-content:center"><button class="go" id="again">Fight again</button><button id="home">Title screen</button></div></section>
 <script src="audio.js"></script>
 <script>
@@ -159,12 +162,20 @@ function lock(){if(touch)return;try{const p=$('c').requestPointerLock();p&&p.cat
 // phones always play in landscape. Held upright, the whole game is drawn sideways; fullscreen and a real lock are used where allowed
 const upright=()=>touch&&innerHeight>innerWidth&&Math.min(innerWidth,innerHeight)<600,vw=()=>upright()?innerHeight:innerWidth,vh=()=>upright()?innerWidth:innerHeight,pt=e=>upright()?[e.clientY,innerWidth-e.clientX]:[e.clientX,e.clientY];
 function turn(){const u=upright(),b=document.body.style;document.body.classList.toggle('side',u);b.width=u?innerHeight+'px':'';b.height=u?innerWidth+'px':'';b.transform=u?`translateX(${innerWidth}px) rotate(90deg)`:'';if(M)size()}
-function wide(){if(!touch)return;const d=document.documentElement,lk=()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch{}};try{const p=d.requestFullscreen&&!document.fullscreenElement?d.requestFullscreen({navigationUI:'hide'}):0;p&&p.then?p.then(lk).catch(()=>{}):lk()}catch{}}
+// full screen: tried at the start of a run on phones, and on the button everywhere. Older Safari uses its own names
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement,fsAsk=()=>{const d=document.documentElement;return d.requestFullscreen||d.webkitRequestFullscreen};
+let fsWant=store.g('fs',touch),fsT=0;
+function fsNote(t){const n=$('fsn');n.textContent=t;show('fsn',1);clearTimeout(fsT);fsT=setTimeout(()=>show('fsn',0),6500)}
+function fsEnter(tell){const d=document.documentElement,f=fsAsk(),no=()=>{if(tell)fsNote('This browser does not allow full screen on this page. Try the link in Chrome, or in Safari on an iPad or computer. On iPhone, turn it sideways for the largest view.')},lk=()=>{if(touch)try{screen.orientation.lock('landscape').catch(()=>{})}catch{}};if(fsEl())return lk();if(!f)return no();try{const p=f.call(d,{navigationUI:'hide'});if(p&&p.then)p.then(lk).catch(no);else setTimeout(()=>fsEl()?lk():no(),500)}catch{no()}}
+function fsToggle(){if(fsEl()){fsWant=false;(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{fsWant=true;fsEnter(true)}store.s('fs',fsWant)}
+const fsIcon=()=>{const on=!!fsEl();$('fs').innerHTML=`<svg viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="2.4" d="${on?'M8 2v6H2M12 2v6h6M8 18v-6H2M12 18v-6h6':'M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5'}"/></svg>`;$('fs').setAttribute('aria-label',on?'Leave full screen':'Full screen');for(const n of['fst','fsp'])$(n).textContent=on?'Leave full screen':'Full screen'};
+for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,()=>{fsIcon();if(M){size();setTimeout(size,350)}});
+function wide(){if(fsWant)fsEnter(false)}
 addEventListener('resize',turn);
 function start(){A.init();wide();own={};$('own').innerHTML='';show('title',0);show('over',0);show('hud',1);run=true;paused=false;M._g_pause(0);M._g_rank(rkOf(ren));M._g_start(ar);if(touch)$('touch').classList.add('on');else lock();A.level(1);$('c').focus()}
 function pause(v){if(!run&&v&&mode)return;paused=v;M._g_pause(v?1:0);show('pause',v);A.duck(v);if(v){if(document.pointerLockElement)document.exitPointerLock();$('ph').textContent=run?'Paused':'Controls and sound';$('resume').textContent=run?'Resume':'Back';show('quit',run);$('touch').classList.remove('on')}else if(run){if(touch)$('touch').classList.add('on');else lock()}}
 function title(){run=false;paused=false;M._g_pause(0);M._g_title();M._g_arena(ar);show('pause',0);show('over',0);show('hud',0);show('rune',0);show('title',1);$('touch').classList.remove('on');A.duck(0);A.level(0);pick()}
-$('play').onclick=start;$('again').onclick=start;$('home').onclick=title;$('quit').onclick=title;$('resume').onclick=()=>pause(false);$('how').onclick=()=>{A.init();pause(true)};$('pz').onclick=()=>pause(true);
+$('play').onclick=start;$('again').onclick=start;$('home').onclick=title;$('quit').onclick=title;$('resume').onclick=()=>{pause(false);wide()};for(const n of['fs','fst','fsp'])$(n).onclick=fsToggle;fsIcon();$('how').onclick=()=>{A.init();pause(true)};$('pz').onclick=()=>pause(true);
 // ---- YouTube radio: YouTube's own visible player. No audio is copied or stored ----
 const YT=[['Cyberpunk mix','PLRPR8uJQx5tEj01Eb3rCjGwd2s8yrJ_Gc'],['Hacking beats','PLo_jEktp4IqwXCe8U0XaaBrzU3RRKx2t1']];let yblock=false;
 const ysay=t=>{$('ymsg').textContent=t;show('ymsg',!!t)};
