@@ -6,7 +6,7 @@ Written in C++20 and compiled to WebAssembly, with a custom WebGL 2 renderer. Jo
 
 ## Play
 
-Open `dist/index.html` in a current version of Chrome, Edge, Firefox or Safari.
+Open `dist/index.html` (Version 1) in a current version of Chrome, Edge, Firefox or Safari.
 
 | Input | Action |
 |---|---|
@@ -22,7 +22,7 @@ Open `dist/index.html` in a current version of Chrome, Edge, Firefox or Safari.
 
 On phones the game always plays in landscape, with touch controls. Gamepad support is included but untested on hardware.
 
-## What is in version 2
+## What is in Patch 1.2
 
 - Four arenas, more than four times the floor area of version 1, with galleries, bridges, stairs and pits
 - Wall-running, wall-climbing and a strike launched off the wall
@@ -41,6 +41,8 @@ export LIBS=$HOME/viking-libs
 tools/setup_libs.sh
 ./build.sh
 ```
+
+The hero asset `assets/hero.bin` is private and not included, so the build stops without it. `dist/` holds the Version 1 build. See `CHANGELOG.md`.
 
 ## Code
 
