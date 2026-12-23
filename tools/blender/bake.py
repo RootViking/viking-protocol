@@ -52,22 +52,23 @@ def sel(os,act):
 # unwrap each piece, size its islands by real area, pack everything once
 al=[l for a in layers.values() for l in a[1]]
 for l in al:
-    sel([l],l);l.data.uv_layers.new(name='uv');bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=0);bpy.ops.object.mode_set(mode='OBJECT')
+    [l.data.uv_layers.remove(x) for x in list(l.data.uv_layers)];sel([l],l);l.data.uv_layers.new(name='uv');bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=0);bpy.ops.object.mode_set(mode='OBJECT')
     m=l.data;uv=np.empty(len(m.loops)*2);m.uv_layers[0].data.foreach_get('uv',uv);uv=uv.reshape(-1,2);co=np.array([v.co[:] for v in m.vertices]);A=U=0
     for p in m.polygons:
         q=co[list(p.vertices)];w=uv[p.loop_start:p.loop_start+len(q)]
         for k in range(1,len(q)-1):A+=np.linalg.norm(np.cross(q[k]-q[0],q[k+1]-q[0]));a,b=w[k]-w[0],w[k+1]-w[0];U+=abs(a[0]*b[1]-a[1]*b[0])
-    m.uv_layers[0].data.foreach_set('uv',(uv*math.sqrt(A/max(U,1e-12))*l['den']*.2).ravel())
-sel(al,al[0]);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.select_all(action='SELECT');bpy.ops.uv.pack_islands(margin=.0018,rotate=True,shape_method='AABB');bpy.ops.object.mode_set(mode='OBJECT');log('uv')
+    m.uv_layers[0].data.foreach_set('uv',(uv*math.sqrt(A/max(U,1e-12))*l['den']*(.35 if '_trim' in l.name or 'piping' in l.name or 'strap' in l.name else 1)*.2).ravel())
+sel(al,al[0]);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.select_all(action='SELECT');bpy.ops.uv.pack_islands(margin=.0018,rotate=True,shape_method='CONVEX');bpy.ops.object.mode_set(mode='OBJECT');log('uv')
 img={k:bpy.data.images.new(k,SZ,SZ,float_buffer=False,is_data=k!='col') for k in('col','nrm','rgh','ao')}
 for k in img:img[k].colorspace_settings.name='Non-Color';img[k].generated_color=(.5,.5,1,1) if k=='nrm' else (0,0,0,1)
 bm=bpy.data.materials.new('bake');bm.use_nodes=True;node=bm.node_tree.nodes.new('ShaderNodeTexImage');bm.node_tree.nodes.active=node
 low={}
 for ly,(hs,ls) in layers.items():
     sel(ls,ls[0]);bpy.ops.object.join();L=bpy.context.object;L.data.materials.clear();L.data.materials.append(bm);L.data.polygons.foreach_set('use_smooth',[True]*len(L.data.polygons));L.data.polygons.foreach_set('material_index',[0]*len(L.data.polygons));low[ly]=L
-B=S.render.bake;B.use_selected_to_active=True;B.margin=6;B.use_clear=False;B.normal_space='TANGENT'
+B=S.render.bake;B.use_selected_to_active=True;B.margin=0;B.use_clear=True;B.normal_space='TANGENT'
+masks={};tmp=bpy.data.images.new('tmp',SZ,SZ,alpha=True,float_buffer=True,is_data=True);acc={k:np.zeros((SZ,SZ,4),np.float32) for k in img}
 def run(kind,im,sp,**k):
-    node.image=img[im];S.cycles.samples=sp
+    node.image=tmp;S.cycles.samples=sp
     for ly,(hs,ls) in layers.items():
         for a in S.objects:a.hide_render=True
         for h in hs:h.hide_render=False
@@ -75,10 +76,12 @@ def run(kind,im,sp,**k):
         if kind=='AO':
             for q in layers.values():
                 for h in q[0]:h.hide_render=False
-        sel(hs+[low[ly]],low[ly]);B.cage_extrusion=.010 if ly!=1 else .016;B.max_ray_distance=.030;bpy.ops.object.bake(type=kind,**k)
+        sel(hs+[low[ly]],low[ly]);B.cage_extrusion=.010 if ly!=1 else .016;B.max_ray_distance=.030;bpy.ops.object.bake(type=kind,**k);a=np.empty(SZ*SZ*4,np.float32);tmp.pixels.foreach_get(a);a=a.reshape(SZ,SZ,4);q=a[...,3]>.5
+        if kind=='NORMAL':q=masks[ly]
+        masks[ly]=q;acc[im][q]=a[q];acc[im][q,3]=1
     log(kind,im)
 if not BAKE:run=lambda *a,**k:None
-run('NORMAL','nrm',4);run('ROUGHNESS','rgh',4)
+run('ROUGHNESS','rgh',4);run('NORMAL','nrm',4)
 # contact shading: rays from every light-mesh vertex, painted into the skin
 def shade():
     from mathutils.bvhtree import BVHTree
@@ -108,7 +111,11 @@ for m in bpy.data.materials:
     if i.links:nt.links.new(i.links[0].from_socket,b.inputs['Emission Color'])
     else:b.inputs['Emission Color'].default_value=i.default_value
 run('EMIT','col',4)
-def px(k):a=np.empty(SZ*SZ*4,np.float32);img[k].pixels.foreach_get(a);return a.reshape(SZ,SZ,4)[...,:3]
+from scipy.ndimage import distance_transform_edt
+def px(k):
+    a=acc[k];q=a[...,3]>.5;log(k,'covered',round(float(q.mean()),3))
+    if not q.any():return a[...,:3]
+    i=distance_transform_edt(~q,return_distances=False,return_indices=True);return a[i[0],i[1],:3]
 c=np.clip(px('col'),0,1);ao=(AO if BAKE else np.ones((SZ,SZ)))[...,None];n=px('nrm');r=px('rgh')[...,:1];c=c*(.30+.70*np.clip(ao,0,1)**1.1);c=np.where(c<.0031308,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055)
 from PIL import Image
 sv=lambda a,f,q:Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)[::-1]).save(f,quality=q,subsampling=0 if q>88 else 2,optimize=True)

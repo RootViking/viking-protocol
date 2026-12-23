@@ -41,7 +41,7 @@ static V3 light(V3 p, V3 n, int rays) {
 }
 int main(int c, char** v) {
   int id = atoi(v[1]), rays = atoi(v[2]); static const V3 A_[4] = {{.27f, .33f, .35f}, {.30f, .30f, .42f}, {.38f, .33f, .26f}, {.34f, .26f, .24f}}, U_[4] = {{.05f, .42f, .32f}, {.22f, .16f, .52f}, {.52f, .30f, .12f}, {.52f, .12f, .07f}}; AMB = A_[id]; AUR = U_[id];
-  statueM = loadProp("statue"); prowM = loadProp("prow"); Mesh::plain = true; Mesh low = makeArena(id).body; Mesh::plain = false; Arena A = makeArena(id); fires = A.fires; rs = 77 + id;
+  loadProps(); Mesh::plain = true; Mesh low = makeArena(id).body; Mesh::plain = false; Arena A = makeArena(id); fires = A.fires; rs = 77 + id;
   auto add = [&](Mesh& m, bool floor) { for (size_t k = 0; k + 2 < m.i.size(); k += 3) { auto &a = m.v[m.i[k]], &b = m.v[m.i[k + 1]], &q = m.v[m.i[k + 2]]; if (a.b[2]) continue; Tri t{a.p, b.p - a.p, q.p - a.p, {}, {a.c[0] / 255.f, a.c[1] / 255.f, a.c[2] / 255.f}, a.c[3]}; t.n = cross(t.e1, t.e2); if (len(t.n) < 1e-9f) continue; t.n = norm(t.n); if (dot(t.n, a.n) < 0) t.n = t.n * -1; if (floor) t.c = {.33f, .33f, .32f}; tr.push_back(t); } }; add(A.body, false); add(A.floor, true);
   ix.resize(tr.size()); std::iota(ix.begin(), ix.end(), 0); for (auto& t : tr) ce.push_back(t.a + (t.e1 + t.e2) * (1 / 3.f)); nd.reserve(tr.size() * 2 + 8); nd.push_back({}); build(0, 0, (int)tr.size());
   FILE* f = fopen(v[3], "wb"); auto enc = [](float e) { return clampf(sqrtf(std::max(e, 0.f) * .5f), 0, 1); };

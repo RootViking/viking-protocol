@@ -55,7 +55,7 @@ The hero asset `assets/hero.bin` is private and not included, so the build stops
 - `src/anim.h`: poses and every strike in one table
 - `src/render.h`, `src/shaders.h`: lighting, shadows, reflections, bloom
 - `web/`: HUD, input, sound and music
-- `tools/`: hero rigging, effect and material textures, library setup
+- `tools/`: hero rigging, effect and material textures, `blender/` character and prop builds, `lightmap.sh` arena light baker (run it after changing `src/level.h`), library setup
 - `LICENSES.md`: third-party work and its terms
 
 ## Rights

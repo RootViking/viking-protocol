@@ -11,6 +11,11 @@
 - Weapon tiers: Common on the ground, Rare on raised spots, Relic on hanging shelves reached by launch pad or wall-run, with a Warden sent to guard them
 - Graphics: original stone, flagstone, oak and metal textures, worn block edges, staggered masonry, carved pillars, statues, banners, shields, rubble and iron braziers
 - Graphics: contact shadows, light shafts, and a ruined citadel on the horizon in all four arenas
+- Wardens and the hero's coat, boots and hands rebuilt in Blender with cloth-simulated folds and baked surface detail. All six Warden kinds share one look, with their own colours, horns, armour and weapons
+- Traced lighting baked into every arena: soft sky light, torchlight and light bouncing between surfaces
+- Wall torches, Warden statues, dragon prows, and a longship hanging in the Longhouse
+- Finishers: a heavy strike ends a staggered Warden marked in orange, restores health and fills Momentum
+- Hits freeze only the two fighters involved, bodies rock when struck, and limbs follow through on springs
 - Automatic quality settles on one level instead of switching back and forth
 
 ## Patch 1.2

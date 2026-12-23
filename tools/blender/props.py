@@ -69,3 +69,35 @@ def dragon(p):
     d=np.minimum(d,ring(.10,.10));d=smin(d,smax(np.abs(y-.62)-.05,np.hypot(x,z-.01)-.335,.012),.012);return smax(d,-y,.004)
 ax=[np.arange(-.45,.46,.0155),np.arange(-.02,4.5,.0155),np.arange(-.60,1.55,.0155)];g=np.stack(np.meshgrid(*ax,indexing='ij'),-1);dd=np.concatenate([dragon(g[i:i+8]) for i in range(0,len(g),8)]).astype(np.float32);v2,f2,_,_=marching_cubes(dd,0);v2=v2*.0155+V(-.45,-.02,-.60)
 finish('prow',v2,f2,9000,38,.30,.0005)
+
+# ---- longship hull: clinker planks, ribs, benches, gunwale ----
+VV=[];FF=[]
+def addm(v,f):
+    k=len(VV);VV.extend(np.asarray(v,float).tolist());FF.extend([tuple(i+k for i in q) for q in f])
+HL=7.6;NS=44;NK=9;ts=np.linspace(-1,1,NS)
+def sec(t,p,o=0.):
+    a=abs(t);yk=.10+1.25*a**3.4;ys=1.35+2.3*a**3.0;b=1.75*(1-a**2.5)**.72+.075;c=np.sin(p*math.pi/2)**.78;x=b*c;y=yk+(ys-yk)*(1-np.cos(p*math.pi/2))**.86;return V(x+o*math.sin(p*1.5+.1),y-o*math.cos(p*1.5+.1)*.8,t*HL)
+for s in(1,-1):
+    for k in range(NK):
+        p0,p1=k/NK,min(1,(k+1.16)/NK);g=[]
+        for t in ts:lo,hi=.052,.006;g+=[sec(t,p0,lo)*V(s,1,1),sec(t,p1,hi)*V(s,1,1),sec(t,p0,lo-.040)*V(s,1,1),sec(t,p1,hi-.040)*V(s,1,1)]
+        f=[]
+        for i in range(NS-1):
+            q=4*i;r=q+4
+            for a,b in((0,1),(1,3),(3,2),(2,0)):f.append((q+a,r+a,r+b,q+b))
+        addm(g,f)
+def sweep(P,w,h,up=V(0,1,0)):
+    P=np.array(P);T=np.gradient(P,axis=0);T/=ln(T)[:,None];g=[]
+    for p,t in zip(P,T):
+        x=np.cross(up,t);x/=max(ln(x),1e-6);y=np.cross(t,x);g+=[p-x*w-y*h,p+x*w-y*h,p+x*w+y*h,p-x*w+y*h]
+    n=len(P);addm(g,[(4*i+a,4*i+(a+1)%4,4*i+4+(a+1)%4,4*i+4+a) for i in range(n-1) for a in range(4)]+[(3,2,1,0),(4*n-4,4*n-3,4*n-2,4*n-1)])
+for s in(1,-1):sweep([sec(t,1,.01)*V(s,1,1)+V(0,.035,0) for t in ts],.065,.055)
+sweep([sec(t,0)+V(0,-.10,0) for t in ts],.075,.11)
+for t in np.linspace(-.80,.80,13):
+    sweep([sec(t,p,-.075)*V(s,1,1) for s,pp in((-1,np.linspace(1,.02,9)),(1,np.linspace(.02,1,9))) for p in pp],.045,.05,V(0,0,1))
+for t in np.linspace(-.62,.62,9):a=sec(t,.80,-.05);sweep([a*V(-1,1,1),a*V(0,1,1),a],.15,.035,V(0,1,0))
+for q in(1,-1):sweep([V(0,1.05,q*7.30),V(0,1.5,q*7.60),V(0,2.4,q*7.72),V(0,3.3,q*7.76),V(0,4.15,q*7.80)],.095,.16,V(1,0,0))
+g=[];
+for yy,r in((.35,.17),(1.1,.165),(1.75,.15),(2.05,.11),(2.12,.16),(2.20,.03)):g+=[(math.sin(i*math.pi/5)*r,yy,math.cos(i*math.pi/5)*r) for i in range(10)]
+addm(g,[(10*j+i,10*j+(i+1)%10,10*j+10+(i+1)%10,10*j+10+i) for j in range(5) for i in range(10)])  # snapped mast
+finish('ship',np.array(VV),FF,15000,30,.45,.0002)
