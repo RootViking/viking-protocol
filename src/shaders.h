@@ -21,18 +21,18 @@ void main(){
 static const char* FS_DEPTH = HDR "void main(){}";
 static const char* FS_MESH = HDR R"(
 in vec3 W,N,O,LM; in vec4 C; in float Fw; flat in int M,K; layout(location=0) out vec4 o;
-uniform vec3 uCam,uSun,uRim,uGlow,uFog,uAmb,uLin; uniform mat4 uSVP; uniform sampler2DShadow uShadow; uniform sampler2D uRefl,uFace,uLm; uniform float uLmOn; uniform mediump sampler2DArray uTex,uSkin; uniform int uBk; uniform float uTexOn,uSkinOn; uniform vec3 uTint,uTintM,uEye; uniform float uNear; uniform vec4 uFu,uFv;
+uniform vec3 uCam,uSun,uRim,uGlow,uFog,uAmb,uLin; uniform mat4 uSVP; uniform sampler2DShadow uShadow; uniform sampler2D uRefl,uFace,uLm; uniform float uLmOn; uniform mediump sampler2DArray uTex,uSkin; uniform int uBk; uniform float uTexOn,uSkinOn,uLite; uniform vec3 uTint,uTintM,uEye; uniform float uNear; uniform vec4 uFu,uFv;
 uniform vec2 uRes; uniform float uT,uReflOn,uAsm,uSlow,uBurn; uniform int uPass,uDyn; uniform vec4 uL[8]; uniform vec3 uLC[8]; uniform vec4 uWave;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float n3(vec3 p){return (vn(p.xy+p.z*.37)+vn(p.yz+p.x*.41)+vn(p.zx+p.y*.43))/3.;}
 // material layer: projected along the three axes. Returns colour detail in x, height in y; bends n along the surface relief
-vec2 mat3x(float L,vec3 q,inout vec3 n,vec3 an,float sc,float k){ vec3 w=pow(an,vec3(7.)); w/=w.x+w.y+w.z; vec3 dx=dFdx(q)*sc,dy=dFdy(q)*sc; q*=sc; vec2 r=vec2(0); vec3 g=vec3(0); vec4 t;
+vec2 mat3x(float L,vec3 q,inout vec3 n,vec3 an,float sc,float k){ vec3 w=pow(an,vec3(uLite>.5?48.:7.)); w/=w.x+w.y+w.z; vec3 dx=dFdx(q)*sc,dy=dFdy(q)*sc; q*=sc; vec2 r=vec2(0); vec3 g=vec3(0); vec4 t;
   if(w.x>.03){t=textureGrad(uTex,vec3(q.zy,L),dx.zy,dy.zy); r+=t.xw*w.x; g+=vec3(0,t.z-.5,t.y-.5)*w.x;} if(w.y>.03){t=textureGrad(uTex,vec3(q.xz,L),dx.xz,dy.xz); r+=t.xw*w.y; g+=vec3(t.y-.5,0,t.z-.5)*w.y;} if(w.z>.03){t=textureGrad(uTex,vec3(q.xy,L),dx.xy,dy.xy); r+=t.xw*w.z; g+=vec3(t.y-.5,t.z-.5,0)*w.z;}
   g-=n*dot(g,n); n=normalize(n-g*k); return r;}
 float shadow(vec3 n){
   vec4 s=uSVP*vec4(W+n*.035,1); vec3 q=s.xyz*.5+.5; if(any(greaterThan(abs(q-.5),vec3(.495)))) return 1.;
-  float k=0.,a=h21(gl_FragCoord.xy)*6.28; mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a)); for(int i=0;i<6;i++){float t=float(i)*2.4; k+=texture(uShadow,vec3(q.xy+r*vec2(cos(t),sin(t))*(.0003+.00026*float(i)),q.z-.0011));} return k/6.;
+  float k=0.,a=h21(gl_FragCoord.xy)*6.28; mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a)); int nk=uLite>.5?4:6; for(int i=0;i<6;i++){if(i>=nk)break;float t=float(i)*2.4; k+=texture(uShadow,vec3(q.xy+r*vec2(cos(t),sin(t))*(.0003+.00026*float(i)),q.z-.0011));} return k/float(nk);
 }
 #define SKINFACE 11
 void main(){
@@ -118,25 +118,27 @@ if(uFirst>.5){c=min(c,vec3(12));float b=max(c.r,max(c.g,c.b));c*=smoothstep(1.0,
 static const char* FS_UP = HDR R"(in vec2 U;out vec4 o;uniform sampler2D uA;uniform vec2 uPx;
 void main(){vec3 c=vec3(0);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)c+=texture(uA,U+vec2(x,y)*uPx).rgb*float((2-abs(x))*(2-abs(y)));o=vec4(c/16.,1);})";
 // half-resolution pass: r = contact shadow, g = light scattered through the air towards the camera
-static const char* FS_AO = HDR R"(in vec2 U;out vec4 o;uniform highp sampler2D uD;uniform sampler2DShadow uShadow;uniform vec2 uPx,uTn;uniform vec3 uEye,uX,uY,uZ,uSun;uniform mat4 uSVP;uniform float uT;
+static const char* FS_AO = HDR R"(in vec2 U;out vec4 o;uniform highp sampler2D uD;uniform sampler2DShadow uShadow;uniform vec2 uPx,uTn;uniform int uNA,uNS;uniform vec3 uEye,uX,uY,uZ,uSun;uniform mat4 uSVP;uniform float uT;
 float lz(float d){return 51.2/(320.08-(2.*d-1.)*319.92);}
 vec3 P(vec2 u){float z=lz(texture(uD,u).r);return vec3((u*2.-1.)*uTn*z,-z);}
 float h(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 void main(){vec3 p=P(U);float ao=0.,rot=h(gl_FragCoord.xy)*6.283;
   if(p.z>-70.){vec3 a=P(U+vec2(uPx.x,0))-p,b=p-P(U-vec2(uPx.x,0)),c=P(U+vec2(0,uPx.y))-p,d=p-P(U-vec2(0,uPx.y));vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
-    for(int i=0;i<14;i++){float t=(float(i)+.5)/14.,R=mix(.10,1.25,t*t),q=rot+float(i)*2.4;vec2 s=vec2(cos(q),sin(q))*R/(-p.z*uTn)*.5;vec3 v=P(U+s)-p;float l=length(v);ao+=max(0.,dot(n,v)/(l+.02)-.10)*smoothstep(1.7*R+.25,0.,l-R*.3);}
-    ao=clamp(1.-ao/14.*2.5,0.,1.);ao=mix(ao,1.,smoothstep(40.,70.,-p.z));}else ao=1.;
-  vec3 r=normalize(uX*(U.x*2.-1.)*uTn.x+uY*(U.y*2.-1.)*uTn.y+uZ);float L=min(-p.z/max(dot(r,uZ),.1),34.),f=0.,dt=L/18.,j=h(gl_FragCoord.xy+7.);
-  for(int i=0;i<18;i++){vec3 w=uEye+r*(float(i)+j)*dt;vec4 s=uSVP*vec4(w,1);vec3 q=s.xyz*.5+.5;float e=smoothstep(.5,.40,max(abs(q.x-.5),abs(q.y-.5)))*step(q.z,1.);f+=(e>0.?texture(uShadow,vec3(q.xy,q.z-.002)):0.)*e*exp(-max(w.y,0.)*.07)*dt;}
+    for(int i=0;i<14;i++){if(i>=uNA)break;float t=(float(i)+.5)/float(uNA),R=mix(.10,1.25,t*t),q=rot+float(i)*2.4;vec2 s=vec2(cos(q),sin(q))*R/(-p.z*uTn)*.5;vec3 v=P(U+s)-p;float l=length(v);ao+=max(0.,dot(n,v)/(l+.02)-.10)*smoothstep(1.7*R+.25,0.,l-R*.3);}
+    ao=clamp(1.-ao/float(uNA)*2.5,0.,1.);ao=mix(ao,1.,smoothstep(40.,70.,-p.z));}else ao=1.;
+  vec3 r=normalize(uX*(U.x*2.-1.)*uTn.x+uY*(U.y*2.-1.)*uTn.y+uZ);float L=min(-p.z/max(dot(r,uZ),.1),34.),f=0.,dt=L/float(uNS),j=h(gl_FragCoord.xy+7.);
+  for(int i=0;i<18;i++){if(i>=uNS)break;vec3 w=uEye+r*(float(i)+j)*dt;vec4 s=uSVP*vec4(w,1);vec3 q=s.xyz*.5+.5;float e=smoothstep(.5,.40,max(abs(q.x-.5),abs(q.y-.5)))*step(q.z,1.);f+=(e>0.?texture(uShadow,vec3(q.xy,q.z-.002)):0.)*e*exp(-max(w.y,0.)*.07)*dt;}
   float g=dot(r,uSun);float sh=f/max(L,1.);o=vec4(ao,clamp(pow(clamp(sh*1.15,0.,1.),1.7)*min(L/26.,1.)*(.16+.75*pow(max(g*.5+.5,0.),5.)),0.,1.),0,1);})";
 static const char* FS_AOB = HDR R"(in vec2 U;out vec4 o;uniform sampler2D uA;uniform highp sampler2D uD;uniform vec2 uPx;
 float lz(float d){return 51.2/(320.08-(2.*d-1.)*319.92);}
 void main(){float z=lz(texture(uD,U).r),w=0.;vec2 c=texture(uA,U).rg*.02;w=.02;for(int y=-2;y<=1;y++)for(int x=-2;x<=1;x++){vec2 u=U+(vec2(x,y)+.5)*uPx;float k=exp(-abs(lz(texture(uD,u).r)-z)*(6./(1.+z*.15)));c+=texture(uA,u).rg*k;w+=k;}o=vec4(c/w,0,1);})";
-static const char* FS_POST = HDR R"(in vec2 U;out vec4 o;uniform sampler2D uA,uBl,uAO;uniform float uAOn;uniform vec3 uShaft;uniform float uT,uHurt,uSlow,uPunch,uFade;
+static const char* FS_POST = HDR R"(in vec2 U;out vec4 o;uniform sampler2D uA,uBl,uAO;uniform vec2 uSp;uniform float uSharp,uExp;uniform float uAOn;uniform vec3 uShaft;uniform float uT,uHurt,uSlow,uPunch,uFade;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
 void main(){vec2 d=U-.5;float r=dot(d,d);vec2 ca=d*(r*.004+uPunch*.010*r*4.+uSlow*.006*r*4.);
-  vec3 c=vec3(texture(uA,U-ca).r,texture(uA,U).g,texture(uA,U+ca).b);if(uAOn>.5){vec2 q=texture(uAO,U).rg;float lm=dot(c,vec3(.3,.6,.1));c*=mix(vec3(q.r),vec3(1),clamp(lm*.35,0.,.6));c+=uShaft*q.g;} c+=texture(uBl,U).rgb*.26;
-  c*=1.22; float l=dot(c,vec3(.3,.6,.1)); c=mix(c,mix(vec3(l)*vec3(.62,.80,.80),c,.50)*.92,uSlow);
+  vec3 c=vec3(texture(uA,U-ca).r,texture(uA,U).g,texture(uA,U+ca).b);if(uSharp>.01){ // crispen the upscaled image without halos
+    vec3 a=texture(uA,U+vec2(uSp.x,0)).rgb,b=texture(uA,U-vec2(uSp.x,0)).rgb,e=texture(uA,U+vec2(0,uSp.y)).rgb,f=texture(uA,U-vec2(0,uSp.y)).rgb; vec3 lo=min(min(a,b),min(e,f)),hi=max(max(a,b),max(e,f)); lo=min(lo,c); hi=max(hi,c); vec3 d=c*4.-a-b-e-f; c=clamp(c+d*uSharp*.5,lo*.88,hi*1.10+.004); }
+  if(uAOn>.5){vec2 q=texture(uAO,U).rg;float lm=dot(c,vec3(.3,.6,.1));c*=mix(vec3(q.r),vec3(1),clamp(lm*.35,0.,.6));c+=uShaft*q.g;} c+=texture(uBl,U).rgb*.26;
+  c*=uExp; float l=dot(c,vec3(.3,.6,.1)); c=mix(c,mix(vec3(l)*vec3(.62,.80,.80),c,.50)*.92,uSlow);
   c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); c=pow(clamp(c,0.,1.),vec3(1./2.2)); float lm=dot(c,vec3(.3,.6,.1)); c=mix(vec3(lm),c,.86); c=mix(c,c*c*(3.-2.*c),.22);
   c*=1.-r*(.75+uSlow*.5); c=mix(c,vec3(.75,.05,.03),clamp(uHurt*smoothstep(.12,.55,r),0.,.8));
   c+=(h(U*917.+fract(uT))-.5)*.022; o=vec4(c*uFade,1);})";

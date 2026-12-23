@@ -22,7 +22,9 @@
 - Signature moves: Stalkers pounce, Bulwarks charge and stun themselves against walls, Shades blink behind you. Waiting Wardens spread out to surround you
 - Ranks: renown from every run is kept and unlocks lasting boons
 - Hits freeze only the two fighters involved, bodies rock when struck, and limbs follow through on springs
-- Automatic quality settles on one level instead of switching back and forth
+- Phones have their own rendering path: stone textures and full characters always on, higher resolution, sharpening and a brighter picture
+- Automatic quality climbs back after a slow spell, on every device
+- The world tree's roots are solid and can be walked on
 
 ## Patch 1.2
 
