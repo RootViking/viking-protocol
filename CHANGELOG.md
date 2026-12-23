@@ -13,7 +13,9 @@
 - Graphics: contact shadows, light shafts, and a ruined citadel on the horizon in all four arenas
 - Wardens and the hero's coat, boots and hands rebuilt in Blender with cloth-simulated folds and baked surface detail. All six Warden kinds share one look, with their own colours, horns, armour and weapons
 - Traced lighting baked into every arena: soft sky light, torchlight and light bouncing between surfaces
-- Wall torches, Warden statues, dragon prows, and a longship hanging in the Longhouse
+- Wall torches, Warden statues and dragon prows everywhere, and a centrepiece for each arena: a hanging longship, a floating rune gate, a carved world tree and a chained forge hammer. Their runes light the ground
+- All seven weapons remodelled, and fires burn with animated flames
+- Wardens standing against the camera fade so they never block the view
 - Finishers: a heavy strike ends a staggered Warden marked in orange, restores health and fills Momentum
 - Signature moves: Stalkers pounce, Bulwarks charge and stun themselves against walls, Shades blink behind you. Waiting Wardens spread out to surround you
 - Ranks: renown from every run is kept and unlocks lasting boons

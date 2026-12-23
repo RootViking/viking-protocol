@@ -19,7 +19,7 @@ field('neck',(-.12,1.5,-.13),(.12,1.80,.11),.007,lambda p:cone(p,(0,1.5,-.022),(
 off=.027
 def upper(p):
     q=ab(p);t=(q-SHO)@AD;sl=arm(q)-off-.006*ss(.1,.45,t);d=smin(np.minimum(torso(q)-off,smin(torso(q)-off,rbox(q,(0,1.17,.002),(.088,.13,.050),.085),.06)),sl,.05);d=smax(d,1.0-p[...,1],.004)
-    d=smax(d,-cone(p,(0,1.50,-.02),(0,1.8,-.02),.100,.112),.006);return smax(d,t-.50,.004)
+    d=smax(d,-cone(p,(0,1.622,-.02),(0,1.8,-.02),.106,.112),.006);return smax(d,t-.50,.004)
 def shellf(p):d=upper(p);return np.maximum(d,-(d+.006))
 up=field('coat_upper',(-.70,.98,-.24),(.70,1.68,.24),.0135,upper,COAT)
 # open the caps so it is a hollow garment
@@ -27,12 +27,12 @@ import bmesh
 bm=bmesh.new();bm.from_mesh(up.data);kill=[]
 for f in bm.faces:
     c=f.calc_center_median();g=V(abs(c.x),c.z,-c.y);n=V(math.copysign(1,c.x)*f.normal.x,f.normal.z,-f.normal.y)
-    if (g[1]<1.004 and n[1]<-.8) or ((g-SHO)@AD>.494 and n@AD>.8) or (ln(V(g[0],0,g[2]+.02))<.112 and g[1]>1.50 and n[1]*0+(-(g[0]*n[0]+(g[2]+.02)*n[2]))>.02):kill.append(f)
+    if (g[1]<1.004 and n[1]<-.8) or ((g-SHO)@AD>.494 and n@AD>.8) or abs(math.hypot(g[0],min(0,g[1]-1.622),g[2]+.02)-.107)<.0072:kill.append(f)
 bmesh.ops.delete(bm,geom=kill,context='FACES');bm.to_mesh(up.data);bm.free();up.data.update()
 col=field('collide',(-.72,.05,-.25),(.72,1.66,.25),.022,lambda p:body(p)-.006,None);col.hide_render=True;mod(col,'COLLISION');col.collision.thickness_outer=.004;col.collision.cloth_friction=12
 gw=up.vertex_groups.new(name='pin')
 for v in up.data.vertices:
-    g=V(abs(v.co.x),v.co.z,-v.co.y);t=(g-SHO)@AD;w=max(ss(1.05,1.02,g[1]),ss(.45,.49,t),ss(.135,.115,ln(V(g[0],0,g[2]+.02)))*(g[1]>1.5),.0)
+    g=V(abs(v.co.x),v.co.z,-v.co.y);t=(g-SHO)@AD;w=max(ss(1.05,1.02,g[1]),ss(.45,.49,t),ss(.135,.115,ln(V(g[0],0,g[2]+.02)))*(g[1]>1.5),.85*ss(.13,.04,t))
     w=max(w,.10*ss(.2,.0,abs(t-.02)))
     gw.add([v.index],float(w),'REPLACE')
 def sim(o,frames,mass,bend,shrink,ext=None,self_=True,q=8):

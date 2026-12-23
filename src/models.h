@@ -5,7 +5,15 @@
 #include "warden.h"
 enum Wpn { W_FISTS, W_STAFF, W_AXES, W_HAMMER, W_GAUNT, W_BOW, W_GUNS, W_KATANA, N_WPN };
 static const int RAR[N_WPN] = {0, 0, 0, 1, 1, 1, 2, 2}; // 0 common, 1 rare, 2 relic
-inline Mesh axeMesh(int side) {
+// weapons modelled in Blender (tools/blender/weapons.py): 0 staff, 1 axe, 2 hammer, 3 gauntlets, 4 bow, 5 pistol, 6 katana
+struct WpnV { V3 p; int8_t n[3]; uint8_t m, c[3], b; };
+inline bool addWeapon(Mesh& m, int id, V3 at, int bone, bool mirrorX = false, bool flipY = false) {
+  static std::vector<std::vector<WpnV>> V; static std::vector<std::vector<uint32_t>> I; static bool tried = false;
+  if (!tried) { tried = true; if (FILE* f = fopen("/weapons.bin", "rb")) { uint32_t n = 0; fread(&n, 4, 1, f); for (uint32_t k = 0; k < n && k < 16; k++) { uint32_t q[2]; if (fread(q, 4, 2, f) != 2) break; V.emplace_back(q[0]); I.emplace_back(q[1]); fread(V.back().data(), sizeof(WpnV), q[0], f); fread(I.back().data(), 4, q[1], f); } fclose(f); } }
+  if (id >= (int)V.size()) return false; int o = (int)m.v.size(); float sx = mirrorX ? -1 : 1, sy = flipY ? -1 : 1; for (auto& q : V[id]) { m.paint({q.c[0] / 255.f, q.c[1] / 255.f, q.c[2] / 255.f}, q.m); m.bone(bone < 0 ? q.b : bone); int k = m.vert(at + V3{q.p.x * sx, q.p.y * sy, q.p.z}); m.v[k].n = norm(V3{q.n[0] * sx, q.n[1] * sy, (float)q.n[2]}); }
+  bool fl = mirrorX != flipY; auto& X = I[id]; for (size_t k = 0; k + 2 < X.size(); k += 3) { m.tri(o + X[k], o + X[k + (fl ? 2 : 1)], o + X[k + (fl ? 1 : 2)]); } return true;
+}
+inline Mesh axeMesh(int side) { { Mesh b; if (addWeapon(b, 1, {side * .232f, .90f, 0}, side < 0 ? RH : LH, false, true)) return b; }
   Mesh m; float x = side * .232f, y = .90f; m.bone(side < 0 ? RH : LH); m.paint({.20f, .12f, .07f}, M_CLOTH); m.tube({{x, y, -.16f}, {x, y + .008f, .1f}, {x, y, .52f}}, {.015f, .014f, .015f}, 8, 1, {0, 1, 0});
   m.paint(GOLD, M_METAL); for (float z : {-.15f, .30f, .40f}) m.tube({{x, y, z}, {x, y, z + .02f}}, {.019f, .019f}, 8, 1, {0, 1, 0});
   m.paint({.66f, .72f, .74f}, M_METAL); m.blade({x, y, .47f}, {{0, .040f, -.030f}, {0, .040f, .040f}, {0, -.10f, .070f}, {0, -.215f, .085f}, {0, -.225f, -.03f}, {0, -.185f, -.16f}, {0, -.095f, -.050f}}, .011f);
@@ -13,6 +21,8 @@ inline Mesh axeMesh(int side) {
 }
 inline Mesh weaponMesh(int w) {
   Mesh m; float x = -.232f, y = .90f; m.bone(RH);
+  if (w == W_STAFF && addWeapon(m, 0, {x, y, 0}, RH)) return m; if (w == W_HAMMER && addWeapon(m, 2, {x, y, 0}, RH)) return m; if (w == W_GAUNT && addWeapon(m, 3, {}, -1)) return m; if (w == W_BOW && addWeapon(m, 4, {-x, y, 0}, LH)) return m; if (w == W_KATANA && addWeapon(m, 6, {x, y, 0}, RH)) return m;
+  if (w == W_GUNS && addWeapon(m, 5, {x, y - .018f, .050f}, RH)) { addWeapon(m, 5, {-x, y - .018f, .050f}, LH, true); return m; }
   if (w == W_STAFF) { m.paint({.10f, .085f, .075f}, M_CLOTH); m.tube({{x, y, -.82f}, {x, y, 0}, {x, y, 1.18f}}, {.016f, .018f, .016f}, 10, 1, {0, 1, 0}); m.paint(GOLD, M_METAL); for (float z : {-.80f, -.66f, -.12f, .12f, .96f, 1.10f}) m.tube({{x, y, z}, {x, y, z + .035f}}, {.024f, .024f}, 10, 1, {0, 1, 0}); m.paint(JADE, M_GLOW); m.tube({{x, y, 1.135f}, {x, y, 1.21f}, {x, y, 1.27f}}, {.022f, .026f, .004f}, 6, 1, {0, 1, 0}); m.tube({{x, y, -.91f}, {x, y, -.86f}, {x, y, -.80f}}, {.004f, .024f, .022f}, 6, 1, {0, 1, 0}); }
   if (w == W_AXES) { m = axeMesh(-1); Mesh l = axeMesh(1); int o = (int)m.v.size(); m.v.insert(m.v.end(), l.v.begin(), l.v.end()); for (auto q : l.i) m.i.push_back(q + o); }
   if (w == W_HAMMER) { m.paint({.17f, .11f, .07f}, M_CLOTH); m.tube({{x, y, -.52f}, {x, y, .84f}}, {.019f, .021f}, 10, 1, {0, 1, 0}); m.paint(GOLD, M_METAL); m.ball({x, y, -.54f}, {.034f, .034f, .034f}, 8, 5); for (float z : {-.10f, .20f, .62f}) m.tube({{x, y, z}, {x, y, z + .03f}}, {.028f, .028f}, 10, 1, {0, 1, 0}); m.paint({.36f, .39f, .41f}, M_METAL); Xf X = trans({x, y, .88f}); m.box(X, {.085f, .155f, .095f}); for (float s : {-1.f, 1.f}) { m.box(X * trans({0, s * .185f, 0}) * euler(s > 0 ? 0 : 180, 0, 0), {.100f, .036f, .110f}, .78f, .78f); m.paint(JADE, M_GLOW); m.box(X * trans({s * .086f, 0, 0}) * euler(45, 0, 0), {.004f, .045f, .045f}); m.paint({.36f, .39f, .41f}, M_METAL); } m.paint(GOLD, M_METAL); for (float s : {-1.f, 1.f}) m.box(X * trans({0, s * .135f, 0}), {.090f, .012f, .100f}); }

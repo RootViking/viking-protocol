@@ -21,7 +21,7 @@ void main(){
 static const char* FS_DEPTH = HDR "void main(){}";
 static const char* FS_MESH = HDR R"(
 in vec3 W,N,O,LM; in vec4 C; in float Fw; flat in int M,K; layout(location=0) out vec4 o;
-uniform vec3 uCam,uSun,uRim,uGlow,uFog,uAmb,uLin; uniform mat4 uSVP; uniform sampler2DShadow uShadow; uniform sampler2D uRefl,uFace,uLm; uniform float uLmOn; uniform mediump sampler2DArray uTex,uSkin; uniform int uBk; uniform float uTexOn,uSkinOn; uniform vec3 uTint,uTintM,uEye; uniform vec4 uFu,uFv;
+uniform vec3 uCam,uSun,uRim,uGlow,uFog,uAmb,uLin; uniform mat4 uSVP; uniform sampler2DShadow uShadow; uniform sampler2D uRefl,uFace,uLm; uniform float uLmOn; uniform mediump sampler2DArray uTex,uSkin; uniform int uBk; uniform float uTexOn,uSkinOn; uniform vec3 uTint,uTintM,uEye; uniform float uNear; uniform vec4 uFu,uFv;
 uniform vec2 uRes; uniform float uT,uReflOn,uAsm,uSlow,uBurn; uniform int uPass,uDyn; uniform vec4 uL[8]; uniform vec3 uLC[8]; uniform vec4 uWave;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -36,6 +36,7 @@ float shadow(vec3 n){
 }
 #define SKINFACE 11
 void main(){
+  if(uNear<.99){ vec2 q=floor(mod(gl_FragCoord.xy,4.)); float b=fract(dot(q,vec2(.25,.5))+floor(q.y*.5)*.125+floor(q.x*.5)*.0625); if(b>=uNear) discard; } // bodies against the lens dissolve
   if(uPass==1&&W.y<0.02) discard; int M0=M,m=M==SKINFACE?1:M;
   vec3 v=normalize(uCam-W),n=dot(N,N)>1e-8?normalize(N):vec3(0,1,0); bool room=m==5||m==6||m==12||(m==2&&K>=2); bool back=!room&&(gl_FrontFacing==(uPass==1)); if(back) n=-n;
   float cd=length(uCam-W),near=1.-smoothstep(3.5,10.,cd); vec3 alb=pow(C.rgb,vec3(2.2)); float bR=.7; if(uBk>0){ alb=vec3(.02); if(uSkinOn>.5){ vec2 u=C.rg; alb=pow(texture(uSkin,vec3(u,float(uBk-1))).rgb,vec3(2.2)); if(m==9||m==0) alb*=uTint; else if(m==2) alb*=uTintM; else if(m==3) alb=uEye; else if(m==1) alb*=vec3(.52,.48,.46); vec3 t=texture(uSkin,vec3(u,float(uBk))).rgb; bR=t.b; if(!back){ vec2 q=(t.rg*255.-128.)/127.; q*=m==9?.62:m==0?.6:1.; bR=m==9?mix(bR,.52,.45):bR; vec3 a=dFdx(W),b=dFdy(W); vec2 da=dFdx(u),db=dFdy(u); vec3 x=cross(b,n),y=cross(n,a); vec3 T=x*da.x+y*db.x,Bt=x*da.y+y*db.y; float k=inversesqrt(max(max(dot(T,T),dot(Bt,Bt)),1e-20)); n=normalize((T*q.x-Bt*q.y)*k*(uPass==1?0.:1.)+n*sqrt(max(.05,1.-dot(q,q)))); } } } if(M0==SKINFACE){vec4 p=vec4(O,1.); vec2 u=vec2(dot(uFu,p),dot(uFv,p)); alb=mix(alb,pow(texture(uFace,u).rgb,vec3(2.2)),clamp(Fw,0.,1.))*.80;} float R=.8,F0=.04,met=0.; vec3 em=vec3(0);
@@ -96,7 +97,13 @@ void main(){
 })";
 // ---- effects: sparks, trails, rings, beams, bars ----
 static const char* VS_FX = HDR "layout(location=0) in vec3 aP;layout(location=1) in vec3 aU;layout(location=2) in vec4 aC;uniform mat4 uVP;out vec3 U;out vec4 C;void main(){U=aU;C=aC;gl_Position=uVP*vec4(aP,1);}";
-static const char* FS_FX = HDR R"(in vec3 U;in vec4 C;out vec4 o;void main(){vec2 p=clamp(U.xy,-1.,1.);float k=1.;int t=int(U.z+.5);
+static const char* FS_FX = HDR R"(in vec3 U;in vec4 C;out vec4 o;uniform float uT;
+float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+void main(){vec2 p=clamp(U.xy,-1.,1.);float k=1.;int t=int(U.z+.5);
+  if(t==6){ // flame: noise climbing through a tapering body, white-gold at the root and red at the tips
+    float sd=fract(U.z)*97.,y=p.y*.5+.5,T=uT*2.1+sd; float n=n2(vec2(p.x*1.7+sd,y*2.3-T*1.25))*.62+n2(vec2(p.x*4.1-sd,y*4.8-T*2.1))*.30+n2(vec2(p.x*9.,y*9.-T*3.4))*.12; float x=p.x+(n-.5)*1.05*y+sin(T*1.7+y*3.)*.10*y;
+    float w=mix(.46,.05,pow(y,.85))*smoothstep(-.02,.13,y); float b=smoothstep(w,w*.12,abs(x))*smoothstep(1.,.35,y+(n-.45)*.95); float hot=smoothstep(.25,.95,b)*(1.-y*.85); vec3 c=mix(vec3(.95,.13,.015),vec3(1.,.46,.09),smoothstep(.05,.6,b)); c=mix(c,vec3(1.,.84,.46),hot); o=vec4(c*b*(1.0+.75*hot),b*.55)*C.a; return; }
   if(t==0){float d=1.-min(length(p),1.);k=d*d*(1.+2.*d*d);}
   else if(t==1){float d=1.-abs(p.y);k=smoothstep(0.,.7,d)*(1.-abs(p.x)*abs(p.x));}
   else if(t==2){float r=length(p);k=smoothstep(.12,0.,abs(r-.86))+smoothstep(.55,.86,r)*step(r,.86)*.35;}

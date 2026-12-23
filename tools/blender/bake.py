@@ -146,7 +146,7 @@ def weights(P,part,ed=None):
         elif b.startswith(('bootstrap','bootbuckle')):W[i,T+1]=1
         else:W[:,HIPS]=h;W[i,T]+=(1-h)*(1-kn);W[i,T+1]+=(1-h)*kn*(1-ft);W[i,T+2]+=(1-h)*kn*ft
     elif b.startswith(('coat_skirt','piping')):
-        _,j=tree.query(P);a=ang[j];v=vv[j];u=a/(math.pi/4)-.5;c0=np.floor(u).astype(int);fr=u-c0;lo=c0<0;hi=c0>=7;c0=np.clip(c0,0,7);c1=np.minimum(c0+1,7);fr=np.where(lo|hi,0,fr);bk=(c0==3)&(v>.33);fr=np.where(bk,(fr>.5)*1.,fr*fr*(3-2*fr));hh=np.where(v<CY[1],0,np.where(v<CY[2],1,2));tt=np.zeros(n)
+        _,j=tree.query(P);a=ang[j];v=vv[j];u=a/(math.pi/4)-.5;c0=np.floor(u).astype(int);fr=u-c0;lo=c0<0;hi=c0>=7;c0=np.clip(c0,0,7);c1=np.minimum(c0+1,7);fr=np.where(lo|hi,0,fr);fr=fr*fr*(3-2*fr);hh=np.where(v<CY[1],0,np.where(v<CY[2],1,2));tt=np.zeros(n)
         for q_ in(1,2):m=abs(v-CY[q_])<.05;hh=np.where(m,q_-1,hh);tt=np.where(m,(v-CY[q_]+.05)/.1,tt)
         h1=np.minimum(hh+1,2);top=ss(.02,.10,v);W[:,HIPS]=1-top
         for c,wc in((c0,1-fr),(c1,fr)):
