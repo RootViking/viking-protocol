@@ -88,7 +88,7 @@ class N:
 def leather(c,worn,ro=.42,sc=1):
     def f(nt,b):
         n=N(nt);w=n.edge(.52,.60);w=n.m('MULTIPLY',w,n.ramp(n.noise(26),.35,.7));base=n.mix(n.ramp(n.noise(5),.3,.75),(*[x*.6 for x in c],1),(*[x*1.3 for x in c],1));n.l(n.mix(w,base,(*worn,1)),b.inputs['Base Color'])
-        r=n.m('ADD',n.m('MULTIPLY',n.noise(18,8),.34),ro-.16);n.l(r,b.inputs['Roughness']);g=n.ramp(n.vor(340*sc),0,.18);cr=n.ramp(n.vor(46*sc),0,.05);h=n.bump(g,.22,.0006);h=n.bump(cr,.18,.0010,h);h=n.bump(n.noise(60,8),.25,.0012,h);n.l(h,b.inputs['Normal']);b.inputs['Specular IOR Level'].default_value=.5
+        r=n.m('ADD',n.m('MULTIPLY',n.noise(18,8),.34),ro-.16);n.l(r,b.inputs['Roughness']);g=n.ramp(n.vor(340*sc),0,.18);cr=n.ramp(n.vor(105*sc),0,.05);h=n.bump(g,.22,.0006);h=n.bump(cr,.12,.0008,h);h=n.bump(n.noise(60,8),.25,.0012,h);n.l(h,b.inputs['Normal']);b.inputs['Specular IOR Level'].default_value=.5
     return mat('leather',f)
 def metal(c,hi,ro=.34,rust=None):
     def f(nt,b):

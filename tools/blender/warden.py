@@ -43,6 +43,10 @@ def sim(o,frames,mass,bend,shrink,ext=None,self_=True,q=8):
 log('body',len(up.data.vertices))
 sim(up,20,.25,1.0,-.055,self_=False,q=5);log('upper coat')
 # ---------------- coat, skirt ----------------
+me=up.data;co=np.array([v.co[:] for v in me.vertices]);ed=np.array([e.vertices[:] for e in me.edges]);dist=np.hypot(np.abs(co[:,0])-.205,co[:,2]-1.385);wt=ss(.15,.07,dist)[:,None]*.85+.12
+for _ in range(7):
+    a_=np.zeros_like(co);n_=np.zeros(len(co));np.add.at(a_,ed[:,0],co[ed[:,1]]);np.add.at(a_,ed[:,1],co[ed[:,0]]);np.add.at(n_,ed.ravel(),1);co=co+(a_/np.maximum(n_,1)[:,None]-co)*wt*.6
+me.vertices.foreach_set('co',co.ravel());me.update()
 nu,nv=124,56;u,v=np.meshgrid(np.linspace(0,1,nu),np.linspace(0,1,nv),indexing='ij');a=np.radians(-14+u*372)  # wraps past the front and overlaps
 rise=ss(0,1,v)*.0;lap=.010*(u-.5);wx=.178+lap;wz=.146+lap;pl=np.sin(a*11+1.1)*.016*v**.6+np.sin(a*5)*.012*v
 rx=wx+.175*v**.9+pl;rz=wz+.185*v**.9+pl;y=1.055-.835*v;P=np.stack([np.sin(a)*rx,y,np.cos(a)*rz-.006],-1)
@@ -129,8 +133,8 @@ for t in(.395,.455,.512):
 # ---------------- gloved fists, modelled hanging and turned onto the arm ----------------
 R=np.stack([UP,-AD,V(0,0,1)])  # bind frame (x,y,z) -> raised
 def hand(p):
-    q=p*V(1,1,1);q=(q-SHO)@R.T+V(.232,1.51,0);P=lambda a,y,z:(.232+a,y,z);d=rbox(q,P(.012,.925,.001),(.017,.032,.040),.014);
-    for k in range(4):z=.0355-k*.0228;L=(0,.004,.002,-.006)[k];d=smin(d,cone(q,P(.024,.906,z),P(.026,.874-L,z),.0125,.0112),.004);d=smin(d,cone(q,P(.026,.874-L,z),P(-.010,.862-L,z),.0112,.0105),.004);d=smin(d,cone(q,P(-.010,.862-L,z),P(-.020,.886,z),.0105,.0095),.004)
+    q=p*V(1,1,1);q=(q-SHO)@R.T+V(.232,1.51,0);P=lambda a,y,z:(.232+a,y,z);d=ell(q,P(.010,.925,.001),(.031,.050,.052));d=smin(d,rbox(q,P(.016,.918,.001),(.008,.020,.032),.014),.014);
+    for k in range(4):z=.0355-k*.0228;L=(0,.004,.002,-.006)[k];d=smin(d,cone(q,P(.024,.906,z),P(.026,.874-L,z),.0128,.0118),.0065);d=smin(d,cone(q,P(.026,.874-L,z),P(-.010,.862-L,z),.0118,.0108),.0065);d=smin(d,cone(q,P(-.010,.862-L,z),P(-.020,.886,z),.0105,.0095),.004)
     d=smin(d,cone(q,P(-.006,.938,.042),P(-.026,.905,.036),.0135,.0105),.006);d=smin(d,cone(q,P(-.026,.905,.036),P(-.030,.880,.018),.0105,.0095),.004);return smin(d,cone(q,P(0,.945,0),P(0,.99,0),.030,.037),.02)
 h0=SHO+AD*.62;field('glove',h0-V(.12,.12,.09),h0+V(.12,.12,.09),.0042,hand,STRAP,True)
 K=(V(.232+.034,.915,0)-V(.232,1.51,0))@R+SHO

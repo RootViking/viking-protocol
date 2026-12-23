@@ -83,5 +83,5 @@ struct Rig {
     float piv = ground && fabsf(P.flip) > 1 ? mix(.95f, .16f, clampf(fabsf(P.flip) / 85, 0, 1)) : .95f; Xf R = root * scaleX(scale) * trans({0, piv, 0}) * euler(0, P.spin, 0) * euler(0, 0, P.roll) * euler(P.flip, 0, 0) * trans({0, -.95f, 0}) * trans({P.hip.x, P.hip.y - (ground ? lo : 0.f), P.hip.z});
     for (int b = 0; b < NB; b++) w[b] = R * g[b];
   }
-  void finish(const V3* B, const V3 (*J)[4], float sc, float dt, float floorY, V3 wind) { for (int b = 0; b < NB; b++) { put(skin + b * 12, w[b] * trans(B[b] * -1)); put(wskin + b * 12, w[b] * trans(BIND[b] * -1)); } cloth.step(w, B, J, sc, dt, floorY, wind); cloth.skin(w, B, J, skin + NB * 12); }
+  void finish(const V3* B, const V3 (*J)[4], float sc, float dt, float floorY, V3 wind) { for (int b = 0; b < NB; b++) { put(skin + b * 12, w[b] * trans(B[b] * -1)); put(wskin + b * 12, w[b] * trans(BIND[b] * -1 + V3{0, B != BIND && (b == LH || b == RH) ? -.020f : 0, 0})); } cloth.step(w, B, J, sc, dt, floorY, wind); cloth.skin(w, B, J, skin + NB * 12); }
 };

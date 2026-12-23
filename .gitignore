@@ -4,3 +4,5 @@ node_modules/
 .DS_Store
 # rigged hero sculpt: kept out of the public repo until the owner decides
 assets/hero.bin
+assets/herobody.bin
+assets/hero_*.jpg

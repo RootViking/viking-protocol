@@ -1,25 +1,30 @@
 import sys,math,bpy,time;from mathutils import Vector
 import addon_utils
-a=sys.argv[1:];bpy.ops.wm.open_mainfile(filepath='warden.blend');addon_utils.enable('cycles',default_set=True);s=bpy.context.scene
+a=sys.argv[1:];bpy.ops.wm.open_mainfile(filepath=''+__import__('os').environ.get('WHO','warden')+'.blend');addon_utils.enable('cycles',default_set=True);s=bpy.context.scene
 name,yaw,ty,dist,lens,w,h,sp=a[0],*map(float,a[1:8]);s.render.engine='CYCLES';s.cycles.samples=int(sp);s.cycles.max_bounces=5
 try:s.cycles.use_denoising=True
 except Exception as e:print(e)
 s.render.resolution_x=int(w);s.render.resolution_y=int(h);s.render.threads_mode='FIXED';s.render.threads=2;s.view_settings.view_transform='AgX';s.view_settings.look='AgX - Medium High Contrast';s.view_settings.exposure=.75
 W=bpy.data.worlds.new('w');s.world=W;W.use_nodes=True;W.node_tree.nodes['Background'].inputs[0].default_value=(.012,.015,.020,1)
 # stance: lower the raised arms about the shoulders, like the game does
-import numpy as np
+import numpy as np,sys
+sys.path.insert(0,'.');import bodies
+WHO=__import__('os').environ.get('WHO','warden')
 dg=bpy.context.evaluated_depsgraph_get();TH=math.radians(48);K=TH*.72
 PV=(0.,.905)
+SX,SY=(.200,1.494) if __import__('os').environ.get('WHO')=='hero' else (.232,1.51)
 def ssn(a,b,x):q=np.clip((x-a)/(b-a),0,1);return q*q*(3-2*q)
 for o in list(s.objects):
     if o.type not in('MESH','CURVE') or o.hide_render:continue
     me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));n=len(me.vertices);c=np.empty(n*3);me.vertices.foreach_get('co',c);c=c.reshape(-1,3)@np.array(o.matrix_world.to_3x3()).T+np.array(o.matrix_world.translation)
-    sg=np.sign(c[:,0]);x=np.abs(c[:,0]);X=x-.232;Z=c[:,2]-1.51;t=X*math.sin(TH)-Z*math.cos(TH);al=np.hypot(X*math.cos(TH)+Z*math.sin(TH),c[:,1]);w=ssn(-.03,.085,t)*(x>.17)*ssn(.30,.20,al)
-    if o.name.startswith(('blade','grip','guard','pommel','glove','bracer','bstrap')):w=np.ones(n)
-    if o.name.startswith(('pauldron','paul_cap','slim')):w=np.full(n,.55)
-    if o.name.startswith(('coat_skirt','trousers','boot','greave','knee','gorget','collar','belt')):w=np.zeros(n)
-    a=K*w;co,si=np.cos(a),np.sin(a);nx=X*co+Z*si;nz=-X*si+Z*co;nx=nx+0;c[:,0]=np.where(w>0,sg*(.232+nx),c[:,0]);c[:,2]=np.where(w>0,1.51+nz,c[:,2]);
-    if o.name.startswith(('blade','grip','guard','pommel')) or o.name=='glove_R':
+    sg=np.sign(c[:,0]);x=np.abs(c[:,0]);X=x-SX;Z=c[:,2]-SY;t=X*math.sin(TH)-Z*math.cos(TH);al=np.hypot(X*math.cos(TH)+Z*math.sin(TH),c[:,1]);w=np.maximum(ssn(-.03,.085,t)*ssn(.17,.115,al)*(t>-.03),ssn(.10,.16,t)*(al<.16))*(x>.05)
+    if o.name.startswith('coat_upper'):
+        ed=np.empty(len(me.edges)*2,np.int32);me.edges.foreach_get('vertices',ed);w=bodies.armw(WHO,np.stack([c[:,0],c[:,2],-c[:,1]],-1),ed.reshape(-1,2),24)[0]
+    if o.name.startswith(('blade','grip','guard','pommel','glove','hand','stud','cuff','bracer','bstrap')):w=np.ones(n)
+    if o.name.startswith(('pauldron','paul_cap','slim','yoke')):w=np.full(n,.55)
+    if o.name.startswith(('coat_skirt','trousers','boot','greave','knee','gorget','collar','belt','headkeep','shirt','harness','buckle','clasp','pin','lapel','turncollar','halfbelt','button')):w=np.zeros(n)
+    a=K*w;co,si=np.cos(a),np.sin(a);nx=X*co+Z*si;nz=-X*si+Z*co;nx=nx+0;c[:,0]=np.where(w>0,sg*(SX+nx),c[:,0]);c[:,2]=np.where(w>0,SY+nz,c[:,2]);
+    if __import__('os').environ.get('WHO')!='hero' and (o.name.startswith(('blade','grip','guard','pommel')) or o.name=='glove_R'):
         b=math.radians(38 if o.name!='glove_R' else 24);y0,z0=PV;cy=c[:,1]-y0;cz=c[:,2]-z0;c[:,1]=y0+cy*math.cos(b)-cz*math.sin(b);c[:,2]=z0+cz*math.cos(b)+cy*math.sin(b)
     me.vertices.foreach_set('co',c.ravel());me.update()
     q=bpy.data.objects.new(o.name+'_p',me);s.collection.objects.link(q);o.hide_render=True

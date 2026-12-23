@@ -46,7 +46,7 @@ inline void upload(Mesh& m, bool dyn = false) {
   if (!dyn) { std::vector<Vtx>().swap(m.v); std::vector<uint32_t>().swap(m.i); } // the graphics card has it now
 }
 struct Renderer {
-  Prog mesh, depth, sky, fx, down, up, post, ao, aob; GLuint dpT = 0, aoT[2] = {}, aoF[2] = {}; GLuint faceT = 0, matT = 0; bool matOn = false; float faceUV[8] = {}; GLuint shTex = 0, shFbo = 0, msFbo = 0, msC = 0, msD = 0, hdrT = 0, hdrF = 0, rfT = 0, rfF = 0, rfD = 0, fxVao, fxVbo, nullVao; GLuint blT[6] = {}, blF[6] = {}; int blW[6], blH[6];
+  Prog mesh, depth, sky, fx, down, up, post, ao, aob; GLuint dpT = 0, aoT[2] = {}, aoF[2] = {}; GLuint faceT = 0, matT = 0; bool matOn = false, skinOn = false; GLuint skinT = 0, lmT[4] = {}; int skinN = 0, lmA = 0; float faceUV[8] = {}; GLuint shTex = 0, shFbo = 0, msFbo = 0, msC = 0, msD = 0, hdrT = 0, hdrF = 0, rfT = 0, rfF = 0, rfD = 0, fxVao, fxVbo, nullVao; GLuint blT[6] = {}, blF[6] = {}; int blW[6], blH[6];
   int W = 0, H = 0, cw = 0, ch = 0; float scale = 1; bool reflect = true, hdr = false; Fx fxq; M4 VP; Prog* cur = nullptr; std::function<void(const M4&, const M4&)> extra; int pass = 0; static const int SH = 2048;
   GLuint tex(int w, int h, GLenum in, GLenum f, GLenum t, bool lin = true) { GLuint x; glGenTextures(1, &x); glBindTexture(GL_TEXTURE_2D, x); glTexImage2D(GL_TEXTURE_2D, 0, in, w, h, 0, f, t, 0); GLint q = lin ? GL_LINEAR : GL_NEAREST; glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, q); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, q); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); return x; }
   GLuint colorTex(int w, int h) { return hdr ? tex(w, h, GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT) : tex(w, h, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE); }
@@ -77,7 +77,7 @@ struct Renderer {
   }
   void bones(const float* b) { glUniform4fv(cur->u("uB"), 123, b); }
   void bonesW(const float* b) { glUniform4fv(cur->u("uB"), 51, b); }
-  void draw(Mesh& m, int mode) { if (!m.count) return; cur->i("uMode", mode); glBindVertexArray(m.vao); glDrawElements(GL_TRIANGLES, m.count, GL_UNSIGNED_INT, 0); }
+  void draw(Mesh& m, int mode) { if (!m.count) return; cur->i("uMode", mode); cur->i("uBk", m.bk); glBindVertexArray(m.vao); glDrawElements(GL_TRIANGLES, m.count, GL_UNSIGNED_INT, 0); }
   void use(Prog& p) { cur = &p; glUseProgram(p.id); }
   void full() { glBindVertexArray(nullVao); glDrawArrays(GL_TRIANGLES, 0, 3); }
   void drawSky(const Frame& F, float mir) { V3 z = norm(F.at - F.eye), x = norm(cross(z, {0, 1, 0})), y = cross(x, z); float t = tanf(F.fov * D2R / 2); use(sky); sky.v3("uZ", z); sky.v3("uX", x * (t * W / H)); sky.v3("uY", y * t); sky.f("uT", F.t); sky.v3("uFog", F.fog); sky.v3("uAu", F.auA); sky.v3("uAv", F.auB); sky.f("uMir", mir); glDepthMask(0); full(); glDepthMask(1); }
@@ -93,7 +93,7 @@ struct Renderer {
       use(mesh); mesh.m("uVP", vp); mesh.m("uSVP", S); mesh.f("uOut", 0); mesh.f("uAsm", F.asmT); mesh.f("uCheer", F.cheer); mesh.v3("uCam", ps == 1 ? V3{F.eye.x, F.eye.y, F.eye.z} : F.eye); mesh.v3("uSun", sun); mesh.v3("uFog", F.fog); mesh.v3("uAmb", F.amb); mesh.v2("uRes", W, H); mesh.f("uT", F.t); mesh.f("uFlash", 0); mesh.f("uSlow", F.slow); mesh.f("uReflOn", reflect); mesh.i("uPass", ps); mesh.v3("uRim", F.amb); mesh.v3("uLin", {.02f, .12f, .10f}); mesh.f("uBurn", 0); mesh.v3("uGlow", {1, 1, 1});
       float a[32], c[24]; for (int k = 0; k < 8; k++) { auto& l = k < 4 ? F.L[k] : F.S[k - 4]; a[k * 4] = l.p.x; a[k * 4 + 1] = l.p.y; a[k * 4 + 2] = l.p.z; a[k * 4 + 3] = l.i; c[k * 3] = l.c.r; c[k * 3 + 1] = l.c.g; c[k * 3 + 2] = l.c.b; }
       glUniform4fv(mesh.u("uL"), 8, a); glUniform3fv(mesh.u("uLC"), 8, c); glUniform4fv(mesh.u("uWave"), 1, F.wave);
-      mesh.i("uShadow", 0); mesh.i("uRefl", 1); mesh.i("uFace", 2); glUniform4fv(mesh.u("uFu"), 1, faceUV); glUniform4fv(mesh.u("uFv"), 1, faceUV + 4); mesh.i("uTex", 3); mesh.f("uTexOn", matOn && scale >= .6f); glActiveTexture(GL_TEXTURE2); glBindSampler(2, 0); glBindTexture(GL_TEXTURE_2D, faceT); glActiveTexture(GL_TEXTURE3); glBindSampler(3, 0); glBindTexture(GL_TEXTURE_2D_ARRAY, matT); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, shTex); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, ps == 1 ? 0 : rfT); glActiveTexture(GL_TEXTURE0);
+      mesh.i("uShadow", 0); mesh.i("uRefl", 1); mesh.i("uFace", 2); glUniform4fv(mesh.u("uFu"), 1, faceUV); glUniform4fv(mesh.u("uFv"), 1, faceUV + 4); mesh.i("uTex", 3); mesh.i("uSkin", 4); mesh.i("uLm", 5); mesh.f("uLmOn", lmT[lmA] != 0); glActiveTexture(GL_TEXTURE5); glBindSampler(5, 0); glBindTexture(GL_TEXTURE_2D, lmT[lmA]); mesh.f("uSkinOn", skinOn); mesh.v3("uTint", {1, 1, 1}); mesh.v3("uTintM", {1, 1, 1}); mesh.v3("uEye", {1, .1f, .01f}); glActiveTexture(GL_TEXTURE4); glBindSampler(4, 0); glBindTexture(GL_TEXTURE_2D_ARRAY, skinT); mesh.f("uTexOn", matOn && scale >= .6f); glActiveTexture(GL_TEXTURE2); glBindSampler(2, 0); glBindTexture(GL_TEXTURE_2D, faceT); glActiveTexture(GL_TEXTURE3); glBindSampler(3, 0); glBindTexture(GL_TEXTURE_2D_ARRAY, matT); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, shTex); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, ps == 1 ? 0 : rfT); glActiveTexture(GL_TEXTURE0);
     };
     if (reflect) {
       M4 mir; mir.m[5] = -1; M4 rvp = VP * mir;

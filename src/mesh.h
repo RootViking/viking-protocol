@@ -10,7 +10,7 @@ struct Vtx { V3 p, n; uint8_t c[4]; uint8_t b[4]; uint8_t w[4]; };  // c.a = mat
 struct Ring { V3 c; float rx, rzf, rzb; int a = 0, b = 0; float w = 0; float e = 2; };
 struct Mesh {
   std::vector<Vtx> v; std::vector<uint32_t> i;
-  unsigned vao = 0, vbo = 0, ibo = 0; int count = 0;
+  unsigned vao = 0, vbo = 0, ibo = 0; int count = 0, bk = 0; // bk: 1 + first layer of its baked skin, 0 = plain vertex colours
   Col col{1, 1, 1}; int mat = 0, ba = 0, bb = 0; float bw = 0;
   void paint(Col c, int m) { col = c; mat = m; }
   void bone(int a, int b = 0, float w = 0) { ba = a; bb = b; bw = w; }
@@ -45,7 +45,10 @@ struct Mesh {
     for (int k = 0; k < 8; k++) { float s[3] = {k & 1 ? 1.f : -1.f, k & 2 ? 1.f : -1.f, k & 4 ? 1.f : -1.f}; V3 q = apply(X, {s[0] * h.x, s[1] * h.y, s[2] * h.z}); float r = sinf(q.x * 12.99f + q.y * 78.23f + q.z * 37.71f) * 43758.5f; r -= floorf(r); float b = bev * (1 + chip * r * r * 2.2f);
       for (int a = 0; a < 3; a++) { float c[3]; for (int j = 0; j < 3; j++) c[j] = s[j] * (j == a ? H[j] - (chip > 0 ? b * .10f : 0) : H[j] - std::min(b, H[j] * .45f)); if (s[1] > 0) { c[0] *= tx; c[2] *= tz; } id[k][a] = vert(apply(X, {c[0], c[1], c[2]})); V3 n = ax[a] * s[a]; for (int j = 0; j < 3; j++) if (j != a) n += ax[j] * (s[j] * .30f); v.back().n = norm(n); } }
     V3 C = apply(X, {0, 0, 0}); auto T3 = [&](int a, int b, int c) { V3 p = v[a].p, n = cross(v[b].p - p, v[c].p - p); if (dot(n, p + v[b].p + v[c].p - C * 3) < 0) std::swap(b, c); tri(a, b, c); }; auto Q4 = [&](int a, int b, int c, int d) { T3(a, b, c); T3(a, c, d); };
-    for (int a = 0; a < 3; a++) { int u = 1 << ((a + 1) % 3), w = 1 << ((a + 2) % 3), A = 1 << a; for (int s : {0, A}) Q4(id[s][a], id[s | u][a], id[s | u | w][a], id[s | w][a]); int b = (a + 1) % 3, c = (a + 2) % 3; for (int e : {0, u, w, u | w}) Q4(id[e][b], id[e | A][b], id[e | A][c], id[e][c]); }
+    for (int a = 0; a < 3; a++) { int u = 1 << ((a + 1) % 3), w = 1 << ((a + 2) % 3), A = 1 << a; for (int s : {0, A}) { int q0 = id[s][a], q1 = id[s | u][a], q2 = id[s | u | w][a], q3 = id[s | w][a]; V3 A0 = v[q0].p, A1 = v[q1].p, A2 = v[q2].p, A3 = v[q3].p; int nu = std::min(24, (int)(len(A1 - A0) / 2.3f) + 1), nv = std::min(24, (int)(len(A3 - A0) / 2.3f) + 1);
+        if (mat != M_STONE || nu * nv < 3 || fabsf(C.x) > 46 || fabsf(C.z) > 58) { Q4(q0, q1, q2, q3); continue; } // big faces are split so that baked light can vary across them
+        V3 fn = norm(cross(A1 - A0, A3 - A0)); if (dot(fn, A0 - C) < 0) fn = fn * -1; std::vector<int> g((nu + 1) * (nv + 1)); for (int y = 0; y <= nv; y++) for (int x = 0; x <= nu; x++) { bool cx = x == 0 || x == nu, cy = y == 0 || y == nv; if (cx && cy) { g[y * (nu + 1) + x] = y ? (x ? q2 : q3) : (x ? q1 : q0); continue; } float fx = x / (float)nu, fy = y / (float)nv; V3 p = mix(mix(A0, A1, fx), mix(A3, A2, fx), fy); int k = vert(p); v[k].n = fn; g[y * (nu + 1) + x] = k; }
+        for (int y = 0; y < nv; y++) for (int x = 0; x < nu; x++) { int k = y * (nu + 1) + x; Q4(g[k], g[k + 1], g[k + nu + 2], g[k + nu + 1]); } } int b = (a + 1) % 3, c = (a + 2) % 3; for (int e : {0, u, w, u | w}) Q4(id[e][b], id[e | A][b], id[e | A][c], id[e][c]); }
     for (int k = 0; k < 8; k++) T3(id[k][0], id[k][1], id[k][2]); (void)k0;
   }
   void box(V3 c, V3 h, float tx = 1, float tz = 1) { box(trans(c), h, tx, tz); }
