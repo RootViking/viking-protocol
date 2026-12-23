@@ -54,6 +54,7 @@ button.go{background:var(--gold);color:#1b1204;border-color:var(--gold);font-siz
 #pk div{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;color:var(--gold);font-size:15px;text-shadow:0 1px 5px #000;will-change:transform}#pk svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 1px 3px #000)}.w u{position:absolute;left:0;bottom:0;height:4px;width:100%;background:currentColor;transform-origin:0 50%}
 #yt{position:fixed;left:var(--l);top:calc(var(--t) + 84px);width:300px;z-index:6;background:#000;border:1px solid #ffffff3a}#yt iframe{display:block;width:300px;height:200px;border:0}#yt button{width:100%;min-height:36px;font-size:15px;border:0}#ylink{min-height:46px;width:min(320px,70vw);background:#04110f;color:var(--ink);border:1px solid #2f6b58;padding:0 12px;font:500 16px 'Saira Condensed',sans-serif;user-select:text;-webkit-user-select:text}
 body.side{position:fixed;left:0;top:0;transform-origin:0 0}
+#mob b{background:#efe6d2}#mob.lo b{background:#8b5a4a}
 /* overlays */
 .ov{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:22px;background:#020b0acc;text-align:center;overflow:auto;touch-action:pan-y;z-index:5}.ov h2{font-size:clamp(44px,7vw,82px)}.ov p{margin:0;font-size:19px;color:#cfe5db;max-width:46ch}
 #cards{display:grid;grid-template-columns:repeat(3,minmax(0,230px));gap:14px;width:100%;justify-content:center}
@@ -92,7 +93,7 @@ body.touch #wps,body.touch #abl,body.touch #tip.k{display:none}body.touch #hpn{d
   <div id="cmb"><div class="big">0</div><em></em><div class="bar g"><b></b></div></div>
   <div id="ban"><div class="big"></div><p></p></div>
   <div id="tip" class="k" style="opacity:0"></div>
-  <div id="vit"><div id="hpn">100</div><div class="bar" id="hpb"><s></s><b></b></div><label>Focus<span>Slows time</span></label><div class="bar sm f" id="fcb"><b></b></div><label>Rage<span id="rgl">Fills as you fight</span></label><div class="bar sm g" id="rgb"><b></b></div></div>
+  <div id="vit"><div id="hpn">100</div><div class="bar" id="hpb"><s></s><b></b></div><label>Momentum<span id="mol">Move to hit harder</span></label><div class="bar sm m" id="mob"><b></b></div><label>Focus<span>Slows time</span></label><div class="bar sm f" id="fcb"><b></b></div><label>Rage<span id="rgl">Fills as you fight</span></label><div class="bar sm g" id="rgb"><b></b></div></div>
   <div id="pk"></div><div id="abl"></div><div id="wps"></div>
   <div id="top"><button id="mute" aria-label="Mute sound"></button><button id="pz" aria-label="Pause"><svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button></div>
 </div>
@@ -128,9 +129,9 @@ const qlt=()=>{$('ql').innerHTML=['Auto quality','Fast','Full'].map((n,i)=>`<but
 const show=(id,v)=>$(id).hidden=!v;
 let bq=[];function banner(a,b=''){const e=$('ban');q('.big',e).textContent=a;q('p',e).textContent=b;e.classList.remove('show');void e.offsetWidth;e.classList.add('show')}
 let tipT;function tip(h,ms=5200){const t=$('tip');t.innerHTML=h;t.style.opacity=1;clearTimeout(tipT);tipT=setTimeout(()=>t.style.opacity=0,ms)}
-const NOP=0,TIPS=['You start with your fists. <b>Follow the gold beams to find weapons.</b>','<kbd>Shift</kbd> dashes. Hold it to sprint. Dodge as a strike lands and time slows.','Dash or jump at a wall to <b>run along it</b>, then <kbd>Left click</kbd> to launch into a Warden.','Knock Wardens into walls, fire vents and pits. Shields need a heavy strike.','<kbd>Q</kbd> slows time. <kbd>E</kbd> shockwave. <kbd>R</kbd> when rage is full.'];
-const TT=['You start with your fists. <b>Follow the gold beams to find weapons.</b>','The arrow button dashes. Hold it to sprint. Dodge as a strike lands and time slows.','Dash or jump at a wall to <b>run along it</b>, then strike to launch into a Warden.','Knock Wardens into walls, fire vents and pits. Shields need a heavy strike.','Slow time, shockwave and berserk sit above the strikes.'];
-const BN=['The First Archon','Archon of the Bridge','Archon of the Root','Archon of the Forge','The Last Archon'];let own={},met={};const WT=['','Long reach. Sweeps hit everyone around you.','Fast and close. Heavy from range throws an axe that returns.','Slow and crushing. Heavy shakes the ground.','Quick fists. Finishers arc lightning.','Strikes from range. Heavy looses an exploding arrow.'];
+const NOP=0,TIPS=['You start with your fists. <b>Follow the gold beams to find weapons.</b>','<b>Keep moving.</b> Running, dashing and wall-running build Momentum. Without it your strikes are weak and get blocked.','<kbd>Shift</kbd> dashes. Hold it to sprint. Dash as a strike lands to open their guard.','Dash or jump at a wall to <b>run along it</b>, then <kbd>Left click</kbd> to launch into a Warden.','Knock Wardens into walls, fire vents and pits. Shields need a heavy strike.','<kbd>Q</kbd> slows time. <kbd>E</kbd> shockwave. <kbd>R</kbd> when rage is full.'];
+const TT=['You start with your fists. <b>Follow the gold beams to find weapons.</b>','<b>Keep moving.</b> Running, dashing and wall-running build Momentum. Without it your strikes are weak and get blocked.','The arrow button dashes. Hold it to sprint. Dash as a strike lands to open their guard.','Dash or jump at a wall to <b>run along it</b>, then strike to launch into a Warden.','Knock Wardens into walls, fire vents and pits. Shields need a heavy strike.','Slow time, shockwave and berserk sit above the strikes.'];
+const BN=['The First Archon','Archon of the Bridge','Archon of the Root','Archon of the Forge','The Last Archon'];let own={},met={},blk=0;const WT=['','Long reach. Sweeps hit everyone around you.','Fast and close. Heavy from range throws an axe that returns.','Slow and crushing. Heavy shakes the ground.','Quick fists. Finishers arc lightning.','Strikes from range. Heavy looses an exploding arrow.'];
 globalThis.onGameEvent=(id,a,b)=>{
   if(id<100){A.sfx(id,a,b);if(id==17)banner('Berserk');if(touch&&(id==2||id==12)&&navigator.vibrate)try{navigator.vibrate(id==12?40:15)}catch{}return}
   if(id==100){banner(b?'Archon':'Wave '+a,b?'Break its stance. Jump the shockwave.':'');A.level(b?4:Math.min(3,a));if(seen<5&&a<=5&&!b){tip((touch?TT:TIPS)[a-1]);seen=a;store.s('seen',a)}if(!b)A.gong()}
@@ -139,6 +140,7 @@ globalThis.onGameEvent=(id,a,b)=>{
   if(id==103){run=false;const h=hud();if(a>best.s){best={s:Math.round(a),w:b};store.s('best',best);$('ot').textContent='A new best run.'}else $('ot').textContent='The program keeps your score. It does not keep you.';$('stats').innerHTML=[['Wave',b],['Score',Math.round(a).toLocaleString()],['Wardens broken',h[17]],['Best combo',h[14]]].map(s=>`<div><span class="big">${s[1]}</span><span>${s[0]}</span></div>`).join('');if(document.pointerLockElement)document.exitPointerLock();show('over',1);show('hud',0);$('touch').classList.remove('on');A.level(0)}
   if(id==104){if(a>0){banner(WPN[a]);if(!met[a]){met[a]=1;tip(WT[a],5200)}}else tip(`<b>${WPN[-a]} broke.</b> Another will appear somewhere in the arena.`)}
   if(id==108)banner('Cast down');
+  if(id==110){blk=(blk||0)+1;if(blk==3||blk==14)tip('<b>Blocked.</b> Move to build Momentum, or get behind them.',4200)}
   if(id==109){A.sfx(22,.5,1);banner('The arena shifts')}
   if(id==105){A.key(a);setTimeout(()=>banner(ARN[a],b?'The program loads a new hall':'Loading'),200)}
   if(id==106)$('bn').textContent=BN[Math.min(a,5)-1];
@@ -195,6 +197,7 @@ function tick(){requestAnimationFrame(tick);pad();const h=hud();mode=h[0];let x=
   set('w',h[7],v=>$('wn').textContent=v?'Wave '+v:'Loading');set('l',h[20]>0?-1:h[8],v=>$('wl').textContent=v<0?'Get ready':v?v+' left':'Clear');set('s',Math.round(h[9]),v=>$('sn').textContent=v.toLocaleString());
   set('c',h[10],v=>{const e=$('cmb');e.style.opacity=v>1?1:0;if(v>1){q('.big',e).textContent=v;let n='';for(const r of RK)if(v>=r[0])n=r[1];q('em',e).textContent=n;e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit')}});if(h[10]>1)sc(q('b',$('cmb')),h[11]);
   set('wp',h[12]+'_'+h[16],()=>{[...$('wps').children].forEach((e,i)=>{e.classList.toggle('on',i==h[12]);e.style.display=h[16]>>i&1?'':'none'});$('tb7').innerHTML=svg(WI[h[12]])});
+  set('mo',Math.round(h[47]*40),v=>{q('b',$('mob')).style.transform=`scaleX(${v/40})`;$('mob').classList.toggle('lo',v<14)});
   A.mood(h[44],h[43],!!h[45]);
   set('ch',Math.round(h[26]*50),v=>{[...$('wps').children].forEach((e,i)=>{const u=q('u',e);u.hidden=i!=h[12]||!i;u.style.transform=`scaleX(${v/50})`})});
   [...$('pk').children].forEach((e,i)=>{const o=28+i*5,w=h[o];if(!w){e.style.opacity=0;return}let x=h[o+1],y=h[o+2],z=h[o+3];if(z<0){x=-x;y=-1}const m=Math.max(Math.abs(x)/.90,Math.abs(y)/.74,z<0?1e-3:0);let off=z<0||m>1;if(off&&m>0){x/=m;y/=m}const X=(x*.5+.5)*vw(),Y=(.5-y*.5)*vh();e.style.transform=`translate(${X-13}px,${Y-13}px)`;e.style.opacity=h[o+4]<4?0:1;set('pi'+i,w,()=>{e.innerHTML=svg(WI[w])+'<span></span>'});set('pd'+i,Math.round(h[o+4]),v=>q('span',e).textContent=v+' m')});

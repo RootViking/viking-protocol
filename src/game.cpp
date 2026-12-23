@@ -7,7 +7,7 @@
 #include <cstring>
 EM_JS(void, ev, (int id, float a, float b), { if (globalThis.onGameEvent) globalThis.onGameEvent(id, a, b); });
 enum Snd { WHOOSH, HIT, HITBIG, SHATTER, DODGE, JUMP, LAND, SLAM, SLOWON, SLOWOFF, ALERT, BOLT, HURT, CLANG, PERFECT, STEP, SPAWN, RAGE, PICKUP, ZAP, ROAR, WALLRUN, CRACK };
-enum Ev { WAVE = 100, CLEAR, RUNES, OVER, UNLOCK, ARENA, BOSSNAME, REVIVE, KILLWORD, RUMBLE };
+enum Ev { WAVE = 100, CLEAR, RUNES, OVER, UNLOCK, ARENA, BOSSNAME, REVIVE, KILLWORD, RUMBLE, BLOCKED };
 enum Btn { B_LIGHT, B_HEAVY, B_JUMP, B_DODGE, B_SLOW, B_SHOCK, B_RAGE, B_NEXT, B_W0 = 10 };
 enum Mode { TITLE, PLAY, RUNE, DEAD };
 enum Rune { R_FURY, R_VIGOR, R_SWIFT, R_LEECH, R_STORM, R_HOURGLASS, R_QUAKE, R_EMBER, R_WARD, R_RISE, N_RUNES };
@@ -51,6 +51,9 @@ static bool alive(const Fighter& e) { return e.st > E_NONE && e.st != E_DYING; }
 static void killEnemy(Fighter& e, V3 dir, float knock, float up, bool heavy); static void hitEnemy(int i, float dmg, V3 dir, float knock, float up, bool heavy, bool quiet = false); static void hurtPlayer(float d, V3 from, float knock);
 struct Brk { phys::Solid s; float hp, max; JPH::BodyID id; float shake = 0; }; struct Crum { phys::Solid s; JPH::BodyID id; int st = 0; float t = 0; }; struct Rise { phys::Solid s; JPH::BodyID id; float k = 0, to = 0; }; struct Burn { V3 p; float t, r; };
 static std::vector<Brk> brks; static std::vector<Crum> crums; static std::vector<Rise> rises; static std::vector<Burn> burns; static std::vector<float> fireOut, swingCd; static float cheer = 0, danger = 0; static Mesh swingM;
+// Momentum: earned by moving, spent by hitting. Low momentum means weak, blockable strikes; "still" counts time spent rooted.
+static float mom = 0, still = 0, dodgeGap = 9; static V3 anchor; static float openT[32] = {}, resistT[32] = {}; static int stag[32] = {};
+static void gainMom(float v) { mom = clampf(mom + v, 0, 1); }
 static void roar(float v) { cheer = std::min(1.f, cheer + v); }
 static int freeRag() { for (int i = 0; i < 7; i++) if (!rags[i].on) return i; return -1; }
 static void goRag(Fighter& e, V3 v, V3 hit) { if (e.rag >= 0) { rags[e.rag].push(v * .8f); return; } int r = freeRag(); if (r < 0) return; Xf w[NB]; memcpy(w, e.rig.w, sizeof w); for (auto& x : w) { x.x = norm(x.x); x.y = norm(x.y); x.z = norm(x.z); } rags[r].start(w, e.scale, v, hit); e.rag = r; }
@@ -78,6 +81,10 @@ static void killEnemy(Fighter& e, V3 dir, float knock, float up, bool heavy) {
 static void hitEnemy(int i, float dmg, V3 dir, float knock, float up, bool heavy, bool quiet) {
   Fighter& e = en[i]; if (!alive(e) || e.st == E_DROP) return; V3 c = mid(e); bool front = dot(fwd(e.yaw), dir) < -.25f;
   if (e.kind == BULWARK && front && !heavy && (e.st == E_MOVE || (e.st == E_ATK && e.t < .1f))) { ev(CLANG, .8f, 0); sparks(c + dir * -.55f, dir * -1, 14, GOLD, 7); e.shake = .12f; stopT = std::max(stopT, .05f); e.v += dir * 1.5f; e.bar = 2; e.hp -= dmg * .12f; if (e.hp > 0) return; }
+  bool mine = !quiet && pl.st != P_DEADS, behind = dot(fwd(e.yaw), dir) > .15f, bossy = e.kind == ARCHON, open = openT[i] > 0 || behind || e.rag >= 0 || e.st == E_HURT || e.st == E_RISE; float m0 = mom; if (mine) mom = std::max(0.f, mom - (heavy ? .20f : .09f));
+  if (mine && !heavy && !open && m0 < .35f && e.st != E_AIR) { // a flat-footed strike into a ready Warden is parried and answered
+    ev(CLANG, rnd(.9f, 1.1f), 0); ev(BLOCKED, 0, 0); sparks(c + dir * -.5f, dir * -1, 10, GOLD, 6); e.hp -= dmg * .10f; e.bar = 2; e.shake = .08f; e.v += dir * .8f; pl.v += dir * -3.2f; stopT = std::max(stopT, .045f); if (e.st == E_MOVE) { e.cd = std::min(e.cd, .05f); int tk = 0; for (auto& o : en) if (o.st != E_NONE && o.token) tk++; if (tk < 5) e.token = true; } if (e.hp > 0) return; }
+  if (mine) dmg *= mix(.60f, 1.40f, m0) * (behind && !bossy ? 1.25f : 1);
   dmg *= dmgMul() * rnd(.92f, 1.08f); e.hp -= dmg; e.bar = 3; e.shake = .14f; score += dmg * (1 + combo * .03f); if (!quiet) addCombo(); focus = std::min(100.f, focus + (slowOn ? 0 : 1.8f)); if (berserk <= 0) rage = std::min(100.f, rage + dmg * .17f);
   V3 hp = c + dir * -.25f + rndDir() * .12f; sparks(hp, dir, heavy ? 20 : 9, {1.f, .72f, .40f}, heavy ? 11 : 7); fxk::play(fxk::HIT, hp, heavy ? .75f : .45f, atan2f(dir.x, dir.z)); if (heavy) { dust(e.p, 6, .7f); if (rnd() < .6f) debris(hp, dir * 4, 2, .035f, {.40f, .40f, .42f}, M_METAL); }
   light(hp, {1.f, .55f, .25f}, heavy ? 1.1f : .5f, 14); if (!quiet) { ev(heavy ? HITBIG : HIT, rnd(.84f, 1.0f), 0); stopT = std::max(stopT, heavy ? .115f : .062f); shake = std::max(shake, heavy ? .38f : .16f); punch = std::max(punch, heavy ? .9f : .3f); }
@@ -86,6 +93,10 @@ static void hitEnemy(int i, float dmg, V3 dir, float knock, float up, bool heavy
   float wt = boss ? 0 : e.kind == BULWARK ? .55f : 1; e.poise += dmg * (heavy ? 1.6f : 1);
   if (boss) { if (e.poise > e.maxhp * .16f) { e.poise = 0; e.blend(.06f); e.st = E_HURT; e.t = 1.0f; e.token = false; e.v = dir * 4; ev(ROAR, 1.3f, 0); } return; }
   if (e.kind == BULWARK && e.st == E_ATK && !heavy && e.poise < 40) return;
+  if (mine) { // committed attacks can't be clicked away, and nobody stays stunned forever
+    if (e.st == E_ATK && e.hitI == 0 && !(heavy ? m0 >= .35f : m0 >= .75f || (behind && m0 >= .35f))) return;
+    if (resistT[i] > 0 && !heavy) return; if (++stag[i] >= (heavy ? 6 : 4) && e.rag < 0) { stag[i] = 0; resistT[i] = 1.8f; e.cd = 0; if (e.st == E_HURT) e.t = std::min(e.t, .08f); e.v = dir * 5; ev(CLANG, .7f, 0); return; }
+    if (m0 < .35f) { up = std::min(up, 0.f); knock = std::min(knock, 4.f); } }
   e.poise = 0; e.token = false; e.v = dir * (knock * wt); if (up != 0) e.v.y = up * (wt < 1 ? .75f : 1);
   if (up > 2.5f || !e.ground || e.rag >= 0 || knock > 9) { V3 v = dir * (knock * wt * .8f) + V3{0, std::max(e.v.y, e.rag >= 0 ? 4.6f : 2.f), 0}; goRag(e, v, dir * (knock * .5f)); e.st = E_AIR; e.ground = false; e.t = 0; e.splat = false; }
   else { e.blend(.05f); e.st = E_HURT; e.t = heavy ? .70f : .46f; e.side = -e.side; }
@@ -110,24 +121,24 @@ static void blast(V3 p, float rad, float dmg, float knock, float up, Col c, bool
 }
 static void hurtPlayer(float d, V3 from, float knock) {
   if (mode != PLAY || pl.st == P_DEADS) return;
-  if (iframes > 0) { if (pl.st == P_DODGE && dodgeT < .30f && slowMo < .1f) { slowMo = .60f; focus = std::min(100.f, focus + 22); rage = std::min(100.f, rage + 8); score += 150; ev(PERFECT, 1, 0); ring(mid(pl), .3f, 5, .35f, .06f, {.6f, .7f, .65f}); if (runes[R_WARD]) blast(pl.p, 4.f + runes[R_WARD], 14 * runes[R_WARD], 9, 5, JADE, false); iframes = std::max(iframes, .4f); } return; }
-  d *= 1 + .045f * (wave - 1); if (berserk > 0) d *= .6f; pl.hp -= d; hurtV = 1; shake = std::max(shake, .5f); stopT = std::max(stopT, .08f); punch = 1; combo = 0; ev(HURT, 1, d); V3 k = pl.p - from; k.y = 0; k = norm(k + V3{.001f, 0, 0}); sparks(mid(pl), k, 12, EMBER, 8);
+  if (iframes > 0) { if (pl.st == P_DODGE && dodgeT < .30f && slowMo < .1f) { slowMo = .60f; mom = 1; for (int k = 0; k < NE; k++) if (alive(en[k]) && len(en[k].p - pl.p) < 5) { openT[k] = 1.8f; if (en[k].st == E_ATK && en[k].kind != ARCHON) { en[k].blend(.08f); en[k].st = E_HURT; en[k].t = .75f; en[k].token = false; } } focus = std::min(100.f, focus + 22); rage = std::min(100.f, rage + 8); score += 150; ev(PERFECT, 1, 0); ring(mid(pl), .3f, 5, .35f, .06f, {.6f, .7f, .65f}); if (runes[R_WARD]) blast(pl.p, 4.f + runes[R_WARD], 14 * runes[R_WARD], 9, 5, JADE, false); iframes = std::max(iframes, .4f); } return; }
+  d *= 1.30f + .05f * (wave - 1) + (still > 1.5f ? .25f : 0); if (berserk > 0) d *= .6f; mom *= .5f; pl.hp -= d; hurtV = 1; shake = std::max(shake, .5f); stopT = std::max(stopT, .08f); punch = 1; combo = 0; ev(HURT, 1, d); V3 k = pl.p - from; k.y = 0; k = norm(k + V3{.001f, 0, 0}); sparks(mid(pl), k, 12, EMBER, 8);
   if (pl.hp <= 0) {
     if (runes[R_RISE] > 0) { runes[R_RISE]--; pl.hp = pl.maxhp * .5f; iframes = 2; ev(REVIVE, 0, 0); blast(pl.p, 9, 40, 16, 9, GOLD, true); fxk::play(fxk::BOLT, pl.p, 1); slowMo = 1; return; }
     pl.hp = 0; pl.st = P_DEADS; pl.t = 0; goRag(pl, k * 4 + V3{0, 3, 0}, k * 4); slowMo = 1.6f; slowOn = false; overT = 0; return; }
-  iframes = .6f; if (d >= 11 && pl.st != P_DIVE && pl.st != P_SLAMMING && pl.st != P_WSTRIKE && berserk <= 0) { pl.blend(.05f); pl.st = P_HURT; pl.t = 0; pl.v = k * knock; pl.strike = -1; }
+  iframes = .42f; if (d >= 13 && pl.st != P_DIVE && pl.st != P_SLAMMING && pl.st != P_WSTRIKE && berserk <= 0) { pl.blend(.05f); pl.st = P_HURT; pl.t = 0; pl.v = k * knock; pl.strike = -1; }
 }
 static int pickTarget(V3 dir, float maxD, float dy = 3.4f) {
   int b = -1; float bs = 1e9f; for (int k = 0; k < NE; k++) { auto& e = en[k]; if (!alive(e) || e.st == E_DROP) continue; V3 d = mid(e) - mid(pl); float r = lenXZ(d); if (r > maxD || fabsf(d.y) > dy) continue; float al = r > .1f ? (d.x * dir.x + d.z * dir.z) / r : 1; float s = r - al * (maxD > 10 ? 6.f : 2.6f) + (e.st == E_DOWN ? 2.5f : 0); if (s < bs) { bs = s; b = k; } } return b;
 }
 static void startStrike(int id) {
-  Strike& s = ST[id]; V3 dir = lenXZ(mv) > .2f ? norm(mv) : fwd(pl.yaw); bool rng = id == THROW || (id >= B1 && id <= BAIR); int t = pickTarget(dir, id == THROW ? 18 : rng ? 34 : 6.2f, rng ? 12 : 3.4f); pl.blend(.055f); pl.st = P_ATK; pl.strike = id; pl.t = 0; pl.hitI = 0; pl.lunge = {}; bufL = bufH = 0; for (auto& q : pl.tr) q.n = 0;
+  Strike& s = ST[id]; V3 dir = lenXZ(mv) > .2f ? norm(mv) : fwd(pl.yaw); bool rng = id == THROW || (id >= B1 && id <= BAIR); int t = pickTarget(dir, id == THROW ? 18 : rng ? 34 : mix(3.3f, 6.4f, mom), rng ? 12 : 3.4f); pl.blend(.055f); pl.st = P_ATK; pl.strike = id; pl.t = 0; pl.hitI = 0; pl.lunge = {}; bufL = bufH = 0; for (auto& q : pl.tr) q.n = 0;
   float h = (s.nh ? s.hit[0] : .15f) / .86f; if (t >= 0) { V3 tp = en[t].rag >= 0 ? mid(en[t]) : en[t].p; V3 d = tp - pl.p; float r = lenXZ(d); pl.yaw = atan2f(d.x, d.z); float want = std::max(1.05f, s.range * .55f) * (en[t].scale > 1.2f ? 1.3f : 1), gap = r - want; if (s.lunge > 0) pl.lunge = fwd(pl.yaw) * clampf(gap / h, -2.5f, 26); if (!pl.ground && !rng) pl.v.y = std::max(pl.v.y, clampf((tp.y - pl.p.y) / h, -4, 9)); }
   else { pl.yaw = atan2f(dir.x, dir.z); pl.lunge = dir * s.lunge; }
   if (s.hop > 0 && pl.ground) { pl.v.y = s.hop; pl.ground = false; } if (!pl.ground && s.hop == 0) pl.v.y = std::max(pl.v.y, 1.5f); ev(WHOOSH, weapon == W_HAMMER ? .55f : weapon == W_STAFF ? .8f : rnd(.92f, 1.1f), 0);
 }
 static void wallStrike() { // spring off the wall and crash into the nearest Warden
-  bufL = bufH = 0; V3 dir = norm(wallNrm + (lenXZ(mv) > .2f ? norm(mv) : wallTan) * .8f); wTarget = pickTarget(dir, 20, 9); pl.blend(.07f); pl.st = P_WSTRIKE; pl.t = 0; wallJump = 0; wallCd = .4f; V3 d = wTarget >= 0 ? mid(en[wTarget]) - mid(pl) : dir * 9 + V3{0, -2, 0}; pl.yaw = atan2f(d.x, d.z); pl.ground = false; pl.v = norm(d) * 24; iframes = std::max(iframes, .5f); ev(WHOOSH, .6f, 0); ev(DODGE, .8f, 0); dust(pl.p + wallNrm * -.3f + V3{0, .4f, 0}, 8, .8f); debris(pl.p + V3{0, .6f, 0}, wallNrm * 3, 3, .05f, {.35f, .35f, .35f}); for (auto& q : pl.tr) q.n = 0;
+  bufL = bufH = 0; V3 dir = norm(wallNrm + (lenXZ(mv) > .2f ? norm(mv) : wallTan) * .8f); mom = 1; wTarget = pickTarget(dir, 20, 9); pl.blend(.07f); pl.st = P_WSTRIKE; pl.t = 0; wallJump = 0; wallCd = .4f; V3 d = wTarget >= 0 ? mid(en[wTarget]) - mid(pl) : dir * 9 + V3{0, -2, 0}; pl.yaw = atan2f(d.x, d.z); pl.ground = false; pl.v = norm(d) * 24; iframes = std::max(iframes, .5f); ev(WHOOSH, .6f, 0); ev(DODGE, .8f, 0); dust(pl.p + wallNrm * -.3f + V3{0, .4f, 0}, 8, .8f); debris(pl.p + V3{0, .6f, 0}, wallNrm * 3, 3, .05f, {.35f, .35f, .35f}); for (auto& q : pl.tr) q.n = 0;
 }
 static void nextStrike(bool heavy) {
   if (wallJump > 0 && !pl.ground) { wallStrike(); return; }
@@ -183,8 +194,9 @@ static void tryWall() {
 static void updatePlayer(float dt) {
   Fighter& p = pl; for (float* b : {&bufL, &bufH, &bufJ, &bufD, &iframes, &shockCd, &wallCd, &wallJump}) *b = std::max(0.f, *b - dt); float rate = p.st == P_ATK ? spdMul() * (weapon == W_HAMMER ? .82f : .88f) : 1; p.t += dt * rate; V3 wish = mv; float wl = std::min(1.f, lenXZ(wish)); bool atk = p.st == P_ATK; const Strike* s = atk ? &ST[p.strike] : nullptr;
   bool free = p.st == P_MOVE || (atk && p.t > s->cancel), canDodge = p.st != P_HURT && p.st != P_DEADS && p.st != P_DIVE && p.st != P_SLAMMING && p.st != P_WSTRIKE && !(p.st == P_DODGE && p.t < .32f);
+  dodgeGap += dt; { float sp = lenXZ(p.v); bool mvg = p.st == P_MOVE && sp > 4.5f; if (p.st == P_WALL) gainMom(dt * 1.3f); else if (mvg) gainMom(dt * (sprinting ? .62f : .34f)); else if (p.st != P_DODGE && p.st != P_WSTRIKE) gainMom(-dt * (lenXZ(mv) > .3f ? .06f : .30f)); if (lenXZ(p.p - anchor) > 2.6f) { anchor = p.p; still = 0; } else still += dt; if (berserk > 0) mom = std::max(mom, .8f); }
   if (p.st == P_WALL) { if (bufL > 0 || bufH > 0) wallStrike(); else if (bufJ > 0) { bufJ = 0; p.v = wallNrm * 8.2f + wallTan * 8.0f + V3{0, 9.6f, 0}; p.yaw = atan2f(p.v.x, p.v.z); p.blend(.08f); p.st = P_MOVE; p.t = 0; djump = true; jumps = 1; wallCd = .32f; wallJump = 1.0f; ev(JUMP, 1.1f, 0); dust(p.p + V3{0, .4f, 0}, 6, .7f); } }
-  else if (bufD > 0 && canDodge) { bufD = 0; p.blend(.05f); p.st = P_DODGE; p.t = 0; dodgeT = 0; iframes = .32f; dodgeDir = wl > .2f ? norm(wish) : fwd(p.yaw); p.yaw = atan2f(dodgeDir.x, dodgeDir.z); if (!p.ground) p.v.y = std::max(p.v.y, 2.4f); ev(DODGE, 1, 0); if (p.ground) dust(p.p, 9, .8f); }
+  else if (bufD > 0 && canDodge) { bufD = 0; p.blend(.05f); p.st = P_DODGE; p.t = 0; dodgeT = 0; iframes = dodgeGap < .62f ? .15f : .30f; dodgeGap = 0; if (wl > .2f) gainMom(.34f); dodgeDir = wl > .2f ? norm(wish) : fwd(p.yaw); p.yaw = atan2f(dodgeDir.x, dodgeDir.z); if (!p.ground) p.v.y = std::max(p.v.y, 2.4f); ev(DODGE, 1, 0); if (p.ground) dust(p.p, 9, .8f); }
   else if (bufJ > 0 && free && (p.ground || coyote > 0 || jumps < 2)) { bufJ = 0; jumps = p.ground || coyote > 0 ? 1 : 2; coyote = 0; p.v.y = jumps == 1 ? 9.8f : 9.0f; p.ground = false; p.blend(.10f); p.st = P_MOVE; p.t = 0; djump = jumps == 2; ev(JUMP, djump ? 1.2f : 1, 0); dust(p.p, 4, .5f); }
   else if (free && bufH > 0) nextStrike(true); else if (free && bufL > 0) nextStrike(false);
   if (p.st == P_ATK) { atk = true; s = &ST[p.strike]; } else atk = false; sprinting = sprintKey && wl > .5f && (p.st == P_MOVE || p.st == P_DODGE);
@@ -241,7 +253,7 @@ static void standUp(Fighter& e) { // hand the ragdoll's final pose back to the a
   Xf* w = e.rig.w; V3 h = w[HIPS].t; float g = groundAt(h + V3{0, .4f, 0}); V3 to = pl.p - h; e.yaw = atan2f(to.x, to.z); e.p = {h.x, std::max(g, h.y - 1.2f), h.z}; Xf inv_ = euler(0, -e.yaw / D2R, 0); QPose q; Qt W[TAIL]; for (int b = 0; b < TAIL; b++) W[b] = xq(inv_ * w[b]); for (int b = 0; b < TAIL; b++) q.q[b] = PAR[b] < 0 ? W[b] : nq(inv(W[PAR[b]]) * W[b]); q.hip = {0, .10f, 0}; dropRag(e); e.cur = q; e.blend(.62f); e.v = {}; e.st = E_RISE; e.t = .66f; e.ground = true;
 }
 static void updateEnemy(Fighter& e, float dt) {
-  if (e.st == E_NONE) return; Fighter& p = pl; auto& D = KDEF[e.kind]; e.shake = std::max(0.f, e.shake - dt); e.bar = std::max(0.f, e.bar - dt); bool boss = e.kind == ARCHON; int id = (int)(&e - en);
+  if (e.st == E_NONE) return; Fighter& p = pl; auto& D = KDEF[e.kind]; { int q = (int)(&e - en); openT[q] = std::max(0.f, openT[q] - dt); resistT[q] = std::max(0.f, resistT[q] - dt); if (e.st == E_MOVE && resistT[q] <= 0 && rnd() < dt * .8f) stag[q] = 0; } e.shake = std::max(0.f, e.shake - dt); e.bar = std::max(0.f, e.bar - dt); bool boss = e.kind == ARCHON; int id = (int)(&e - en);
   if (e.rag >= 0) { // the body belongs to Jolt until it settles
     e.t += dt; auto& r = rags[e.rag]; V3 q = r.pos(), v = r.vel(); e.p = q - V3{0, .9f * e.scale, 0}; e.ground = false; solve(e, false, dt); trails(e, dt, false, 0, 0, 0, EMBER);
     if (!e.splat && lenXZ(e.v) > 6 && lenXZ(v) < lenXZ(e.v) * .35f && e.t > .05f && e.t < 1.2f && alive(e)) { e.splat = true; V3 n = norm(V3{-e.v.x, 0, -e.v.z}); sparks(q, n, 14, GOLD, 8); debris(q, n * 2, 5, .07f, {.34f, .34f, .34f}); dust(q, 8, 1); ev(HITBIG, .8f, 0); shake = std::max(shake, .3f); hitMasonry(q, 1.5f, n * -1, 2); roar(.15f); e.hp -= 16; e.bar = 3; score += 50; if (e.hp <= 0) killEnemy(e, n, 1, 1, true); } if (dt > 0) e.v = v;
@@ -252,9 +264,9 @@ static void updateEnemy(Fighter& e, float dt) {
   switch (e.st) {
     case E_DROP: tgt = mixP(toQ(P_air), mo::pose({{mo::JLOOP, fmodf(T, 1), 1}}), .4f); tgt.hip = {}; e.v.y -= 26 * dt; break;
     case E_MOVE: {
-      e.cd -= dt * enr; e.poise = std::max(0.f, e.poise - dt * 8); int tk = 0; for (auto& o : en) if (o.st != E_NONE && o.token) tk++; int maxT = 1 + (wave + 1) / 4; float want = e.kind == LANCER ? 10.f : e.token ? 1.5f * e.scale : 4.4f + (id % 3) * .9f; bool ranged = e.kind == LANCER;
-      if (!e.token && !pdead && e.cd <= 0 && dist < 16 && (boss || tk < std::min(maxT, 4))) e.token = true;
-      if (boss) want = 3.2f; V3 w = dir * clampf((dist - want) * 1.2f, -1, 1); V3 sd = cross({0, 1, 0}, dir) * e.side; if ((!e.token || ranged) && dist < 14) w += sd * .55f; if (rnd() < dt * .35f) e.side = -e.side; if (e.mover.hasWall && dist > 3) { V3 t = cross({0, 1, 0}, e.mover.wall); w += t * (1.6f * e.side) + e.mover.wall * .3f; }
+      e.cd -= dt * enr * (still > 1.2f ? 2.4f : 1); e.poise = std::max(0.f, e.poise - dt * 8); int tk = 0; for (auto& o : en) if (o.st != E_NONE && o.token) tk++; int maxT = (wave < 2 ? 1 : 2) + wave / 4 + (still > 1.2f ? 2 : 0); float want = e.kind == LANCER ? 10.f : e.token ? 1.5f * e.scale : 4.4f + (id % 3) * .9f; bool ranged = e.kind == LANCER;
+      if (!e.token && !pdead && e.cd <= 0 && dist < 16 && (boss || tk < std::min(maxT, 5))) e.token = true;
+      if (boss) want = 3.2f; V3 w = dir * clampf((dist - want) * 1.2f, -1, 1); V3 sd = cross({0, 1, 0}, dir) * e.side; if ((!e.token || ranged) && dist < 14) w += sd * .55f; if (still > 1.2f && !ranged && !e.token && dist < 9) { V3 bk = p.p - fwd(p.yaw + (id % 3 - 1) * .8f) * 2.6f - e.p; w = norm(V3{bk.x, 0, bk.z} + V3{.001f, 0, 0}); } if (rnd() < dt * .35f) e.side = -e.side; if (e.mover.hasWall && dist > 3) { V3 t = cross({0, 1, 0}, e.mover.wall); w += t * (1.6f * e.side) + e.mover.wall * .3f; }
       for (auto& o : en) if (&o != &e && alive(o) && o.rag < 0) { V3 q = e.p - o.p; float r = lenXZ(q); if (r < 1.8f && r > .01f) w += V3{q.x, 0, q.z} * ((1.8f - r) / r * .9f); } if (lenXZ(w) > 1) w = norm({w.x, 0, w.z}); if (pdead) w = {};
       if (e.ground && lenXZ(w) > .1f && !footing(e.p + norm(w) * 1.1f, e.p.y)) { V3 alt = cross({0, 1, 0}, norm(w)) * e.side; w = footing(e.p + alt * 1.1f, e.p.y) ? alt : V3{}; if (rnd() < .02f) e.side = -e.side; }
       e.stuck = dist > 15 || fabsf(to.y) > 2.2f ? e.stuck + dt : std::max(0.f, e.stuck - dt * 2); if (e.stuck > 4.5f && !boss) { ring(e.p + V3{0, .1f, 0}, .3f, 3, .4f, .2f, EMBER); arrive(e); break; }
@@ -308,7 +320,7 @@ static void updateLiving(float dt) {
 static V3 startPos() { V3 p{0, 0, arena == 2 ? -20.f : arena == 0 ? -7.f : -13.f}; p.y = std::max(0.f, groundAt(p + V3{0, 1, 0})); return p; }
 static void resetFighters() { dropRag(pl); phys::Mover k = pl.mover; pl = Fighter(); pl.mover = k; for (auto& e : en) { dropRag(e); phys::Mover m = e.mover; e = Fighter(); e.mover = m; } bolts.clear(); rings.clear(); orbs.clear(); bossW.clear(); for (auto& l : F.L) l.i = 0; thr.t = -1; }
 static void beginRun(int a) {
-  memset(runes, 0, sizeof runes); resetFighters(); unlocks = 1; weapon = 0; enterArena(clampf(a, 0, N_ARENA - 1)); pl.hp = pl.maxhp = 100; pl.p = lastSafe = startPos(); pl.st = P_MOVE; pl.cur = toQ(P_hero); pl.blend(.5f); wave = 0; kills = combo = bestCombo = 0; score = 0; focus = 60; rage = 0; berserk = 0; shockCd = 0; slowOn = false; slowMo = 0; mode = PLAY; inter = 4.2f; camYaw = 0; camPitch = .2f; qn = qi = 0; fade = 0; fadeTo = 1; nextArena = -1; camAt = pl.p + V3{0, 1.5f, 0}; ev(ARENA, arena, 0);
+  memset(runes, 0, sizeof runes); resetFighters(); unlocks = 1; weapon = 0; enterArena(clampf(a, 0, N_ARENA - 1)); pl.hp = pl.maxhp = 100; pl.p = lastSafe = startPos(); pl.st = P_MOVE; pl.cur = toQ(P_hero); pl.blend(.5f); wave = 0; mom = still = 0; dodgeGap = 9; anchor = pl.p; memset(openT, 0, sizeof openT); memset(resistT, 0, sizeof resistT); memset(stag, 0, sizeof stag); kills = combo = bestCombo = 0; score = 0; focus = 60; rage = 0; berserk = 0; shockCd = 0; slowOn = false; slowMo = 0; mode = PLAY; inter = 4.2f; camYaw = 0; camPitch = .2f; qn = qi = 0; fade = 0; fadeTo = 1; nextArena = -1; camAt = pl.p + V3{0, 1.5f, 0}; ev(ARENA, arena, 0);
 }
 static void updateWaves(float dt) {
   if (mode != PLAY) return;
@@ -316,7 +328,7 @@ static void updateWaves(float dt) {
   int live = 0; for (auto& e : en) if (alive(e)) live++; hud[8] = live + qn - qi; updatePicks(dt);
   if (inter > 0) { inter -= dt; if (inter <= 0) { wave++; makeWave(); } return; }
   spawnT -= dt; int cap = std::min(4 + wave / 2, 9); if (qi < qn && live < cap && spawnT <= 0) { spawn(queue[qi++]); spawnT = rnd(.5f, 1.2f); }
-  if (qi >= qn && live == 0) { bool boss = bossWave; pl.hp = std::min(pl.maxhp, pl.hp + pl.maxhp * .18f); ev(CLEAR, wave, boss); if (boss) { for (int w = 1; w < N_WPN; w++) if (unlocks >> w & 1) charge[w] = FULL[w]; nextArena = (arena + 1) % N_ARENA; }
+  if (qi >= qn && live == 0) { bool boss = bossWave; pl.hp = std::min(pl.maxhp, pl.hp + pl.maxhp * .14f); ev(CLEAR, wave, boss); if (boss) { for (int w = 1; w < N_WPN; w++) if (unlocks >> w & 1) charge[w] = FULL[w]; nextArena = (arena + 1) % N_ARENA; }
     int a[N_RUNES]; for (int i = 0; i < N_RUNES; i++) a[i] = i; for (int i = N_RUNES - 1; i > 0; i--) std::swap(a[i], a[rand() % (i + 1)]); if (runes[R_RISE]) for (int i = 0; i < 3; i++) if (a[i] == R_RISE) a[i] = a[5]; for (int i = 0; i < 3; i++) offer[i] = a[i]; inter = 99; overT = -1; }
 }
 static float springQ = 1, ventT = 0;
@@ -381,12 +393,10 @@ static void buildShards() { // every Jolt prop: crates, rubble, armour fragments
   if (asmT > 2.5f || mode == TITLE) { for (auto& b : brks) { bricks(b.s, b.s.c, 1 - b.hp / b.max, b.shake * .05f, 5); m.paint({.62f, .44f, .22f}, M_METAL); m.box(b.s.c + V3{0, b.s.h.y + .03f, 0}, {b.s.h.x + .07f, .06f, b.s.h.z + .07f}); } for (auto& c : crums) if (c.st < 2) { V3 j = c.st ? rndDir() * .03f : V3{}; m.paint({.30f, .295f, .28f}, M_STONE); for (int k = 0; k < 9; k++) { float r = sc::hash1(k * 31 + (int)(c.s.c.x * 7)); m.box(trans(c.s.c + j + V3{(k % 3 - 1) * .9f, -.02f * r, (k / 3 - 1) * .9f}) * euler((r - .5f) * 3, 0, (r - .5f) * 3), {.435f, .25f, .435f}); } } for (auto& r : rises) if (r.k > .001f) { V3 c = r.s.c; c.y = mix(-r.s.h.y - .05f, r.s.c.y, smooth(r.k)); bricks(r.s, c, 0, 0, 6); m.paint({.62f, .44f, .22f}, M_METAL); m.box(c + V3{0, r.s.h.y + .03f, 0}, {r.s.h.x + .08f, .07f, r.s.h.z + .08f}); } } upload(m, true);
 }
 static Pose dbgP(int id) { return id == 101 ? P_hitA : id == 102 ? P_hitB : id == 103 ? P_down : id == 104 ? P_dash : id == 105 ? P_air : id == 106 ? P_airUp : id == 107 ? P_spear : id == 108 ? P_shield : id == 109 ? P_axes : id == 110 ? P_guard : id == 111 ? P_staff : id == 112 ? P_ham : id == 114 ? P_hero : P_enemy; }
-static void frame() {
-  static double last = 0; double now = emscripten_get_now(); float raw = last ? (float)(now - last) : 16; last = now; if (raw > 400) raw = 16; float dt = std::min(raw / 1000, .045f);
-  frameMs = mix(frameMs, raw, .04f); static float qT = 0; qT += raw / 1000; if (autoQ && qT > 1.2f) { qT = 0; if (frameMs > 21 && R.scale > .5f) { R.scale -= .1f; if (R.scale < .75f) R.reflect = false; } else if (frameMs < 13.5f && R.scale < 1) R.scale += .05f; }
-  if (R.cw < 4 || R.ch < 4) return; int w = std::max(64, (int)(R.cw * R.scale)) & ~1, h = std::max(64, (int)(R.ch * R.scale)) & ~1; R.resize(w, h);
+static float lastDt = 0, lastTw = 0;
+static void logic(float dt, float ui0) {
   if (paused || mode == RUNE) dt = mode == RUNE ? dt * .12f : 0;
-  float ui = std::min(raw / 1000, .045f); T += dt; asmT += dt; if (mode != TITLE && asmT < 4) asmT += dt * .4f;
+  float ui = ui0; T += dt; asmT += dt; if (mode != TITLE && asmT < 4) asmT += dt * .4f;
   if (overT < 0 && mode == PLAY) { overT -= dt; if (overT < -2.6f) { overT = 0; mode = RUNE; ev(RUNES, offer[0] | offer[1] << 8 | offer[2] << 16, 0); } }
   slowV = damp(slowV, slowOn ? 1 : slowMo > 0 ? .45f : 0, 12, ui); slowMo = std::max(0.f, slowMo - dt); shake = std::max(0.f, shake - ui * 1.6f); punch = damp(punch, 0, 8, ui); hurtV = damp(hurtV, pl.maxhp > 0 && mode == PLAY && pl.hp < pl.maxhp * .28f ? .28f + .12f * sinf(T * 5) : 0, 4, ui); fade += clampf(fadeTo - fade, -ui * 2.2f, ui * 1.4f);
   if (slowOn) { focus -= dt * 20 / (1 + .4f * runes[R_HOURGLASS]); if (focus <= 0) { focus = 0; slowOn = false; ev(SLOWOFF, 1, 0); } } else if (mode == PLAY) focus = std::min(100.f, focus + dt * 1.5f); if (berserk > 0) { berserk -= dt; if (berserk <= 0) rage = 0; } if (comboT > 0) { comboT -= dt * (slowOn ? .4f : 1); if (comboT <= 0) combo = 0; }
@@ -396,16 +406,26 @@ static void frame() {
     inter = 99; int id = (int)dbgPose; bool en0 = dbgKind >= 0; Fighter& f = en0 ? en[0] : pl; V3 base = startPos(); f.p = base; f.yaw = 0; f.ground = true; f.v = {}; pl.p = base; if (!en0) en[0].st = E_NONE; if (en0) { f.kind = dbgKind; f.st = E_MOVE; f.scale = KDEF[dbgKind].scale; f.hp = f.maxhp = 10; pl.p = base + V3{0, 0, -9}; pl.cur = toQ(P_hero); solve(pl, false, dt); }
     if (id == 100) f.cur = loco(T * .9f, pl.t, 0); else if (id >= 200) { f.cur = loco(.3f, 9, 0); f.cur.roll = -26; } else f.cur = toQ(id > 100 ? dbgP(id) : ST[id].c.at(ST[id].nh ? ST[id].hit[0] + .005f : .18f)); bool two = id < 100 ? ST[id].twoHand : id == 107 || id == 111 || id == 112; solve(f, two, dt); }
   else { updatePlayer(tp); updateThrown(tp); for (auto& e : en) updateEnemy(e, tw); updateWaves(dt * (slowMo > 0 ? .4f : 1)); if (mode == PLAY) { updateArena(tw); updateLiving(tw); } }
-  phys::step(mode == TITLE ? dt : tw); updateFx(mode == TITLE ? dt : tw); updateCamera(std::max(dt, 1e-4f)); buildShards(); drawFx();
+  phys::step(mode == TITLE ? dt : tw); updateFx(mode == TITLE ? dt : tw);
+  lastDt = dt; lastTw = tw;
+}
+static void frame() {
+  static double last = 0; double now = emscripten_get_now(); float raw = last ? (float)(now - last) : 16; last = now; if (raw > 400) raw = 16; float dt = std::min(raw / 1000, .045f);
+  frameMs = mix(frameMs, raw, .04f); static float qT = 0; qT += raw / 1000; if (autoQ && qT > 1.2f) { qT = 0; if (frameMs > 21 && R.scale > .5f) { R.scale -= .1f; if (R.scale < .75f) R.reflect = false; } else if (frameMs < 13.5f && R.scale < 1) R.scale += .05f; }
+  if (R.cw < 4 || R.ch < 4) return; int w = std::max(64, (int)(R.cw * R.scale)) & ~1, h = std::max(64, (int)(R.ch * R.scale)) & ~1; R.resize(w, h);
+  logic(dt, std::min(raw / 1000, .045f)); dt = lastDt; float tw = lastTw; updateCamera(std::max(dt, 1e-4f)); buildShards(); drawFx();
   static const V3 TONE[N_ARENA][4] = {{{.040f, .052f, .055f}, {.27f, .33f, .35f}, {.05f, .42f, .32f}, {.42f, .30f, .14f}}, {{.046f, .046f, .070f}, {.30f, .30f, .42f}, {.22f, .16f, .52f}, {.10f, .42f, .44f}}, {{.066f, .052f, .036f}, {.38f, .33f, .26f}, {.52f, .30f, .12f}, {.34f, .38f, .14f}}, {{.058f, .026f, .020f}, {.34f, .26f, .24f}, {.52f, .12f, .07f}, {.55f, .28f, .08f}}};
   F.fog = TONE[arena][0]; F.amb = TONE[arena][1]; F.auA = TONE[arena][2]; F.auB = TONE[arena][3]; if (mode == TITLE) { F.L[0] = {pl.p + V3{1.5f, 2.4f, 1.8f}, {1.f, .82f, .62f}, 3.2f, 0}; F.L[1] = {pl.p + V3{-1.7f, 1.9f, -.9f}, {.45f, .75f, .80f}, 3.0f, 0}; }
   F.t = T; F.cheer = cheer; F.asmT = std::max(asmT, 0.f); F.hurt = hurtV; F.slow = slowV; F.punch = punch; F.fade = fade; F.focus = pl.p; F.wave[0] = wavePos.x; F.wave[1] = wavePos.z; F.wave[2] = waveR; F.wave[3] = waveR >= 0 ? waveK : 0; static float fdt; fdt = tw; R.extra = [](const M4& P, const M4& V) { fxk::draw(P, V, fdt, T); }; R.render(F, scene);
   float bh = -1; for (auto& e : en) if (e.kind == ARCHON && e.st != E_NONE) bh = std::max(0.f, e.hp / e.maxhp);
   float H[48] = {(float)mode, pl.hp, pl.maxhp, focus, rage, (float)slowOn, shockCd / (7 * powf(.78f, runes[R_QUAKE])), (float)wave, hud[8], (float)score, (float)combo, comboT / 4.f, (float)weapon, bh, (float)bestCombo, 1000 / frameMs, (float)unlocks, (float)kills, berserk / 9, (float)arena, inter > 0 && inter < 90 ? inter : 0, R.scale, pl.p.x, pl.p.y, pl.p.z, (float)pl.st, weapon ? charge[weapon] / FULL[weapon] : 1};
-  for (int k = 0; k < 3; k++) { float* q = H + 28 + k * 5; q[0] = mode == PLAY && picks[k].on ? picks[k].w : 0; V3 p = picks[k].p + V3{0, 1.6f, 0}; const float* m = R.VP.m; float cx = m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12], cy = m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13], cw = m[3] * p.x + m[7] * p.y + m[11] * p.z + m[15]; q[1] = cx / std::max(fabsf(cw), .01f); q[2] = cy / std::max(fabsf(cw), .01f); q[3] = cw; q[4] = len(p - pl.p); } H[43] = cheer; { float mx = 0; for (int b = 0; b < TAIL; b++) mx = std::max(mx, len(pl.rig.w[b].t - pl.rig.w[HIPS].t)); for (auto& c : pl.rig.cloth.p) for (auto& q : c) mx = std::max(mx, len(q - pl.rig.w[HIPS].t)); H[46] = mx; } H[44] = danger; { int l = 0; for (auto& e : en) if (alive(e)) l++; H[45] = l == 1 && qi >= qn && mode == PLAY; } memcpy(hud, H, sizeof H);
+  for (int k = 0; k < 3; k++) { float* q = H + 28 + k * 5; q[0] = mode == PLAY && picks[k].on ? picks[k].w : 0; V3 p = picks[k].p + V3{0, 1.6f, 0}; const float* m = R.VP.m; float cx = m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12], cy = m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13], cw = m[3] * p.x + m[7] * p.y + m[11] * p.z + m[15]; q[1] = cx / std::max(fabsf(cw), .01f); q[2] = cy / std::max(fabsf(cw), .01f); q[3] = cw; q[4] = len(p - pl.p); } H[43] = cheer; H[47] = mom; { float mx = 0; for (int b = 0; b < TAIL; b++) mx = std::max(mx, len(pl.rig.w[b].t - pl.rig.w[HIPS].t)); for (auto& c : pl.rig.cloth.p) for (auto& q : c) mx = std::max(mx, len(q - pl.rig.w[HIPS].t)); H[46] = mx; } H[44] = danger; { int l = 0; for (auto& e : en) if (alive(e)) l++; H[45] = l == 1 && qi >= qn && mode == PLAY; } memcpy(hud, H, sizeof H);
 }
 extern "C" {
 EMSCRIPTEN_KEEPALIVE float* g_hud() { return hud; }
+// test hook: run n logic steps with no drawing; g_foes lists player, Wardens and weapon drops
+EMSCRIPTEN_KEEPALIVE void g_sim(int n, float dt) { while (n--) logic(dt, dt); hud[0] = mode; hud[1] = pl.hp; hud[7] = wave; hud[25] = pl.st; hud[47] = mom; hud[12] = weapon; hud[17] = kills; }
+EMSCRIPTEN_KEEPALIVE float* g_foes() { static float b[128]; b[0] = pl.p.x; b[1] = pl.p.z; b[2] = pl.yaw; b[3] = camYaw; for (int k = 0; k < NE && k < 20; k++) { float* q = b + 4 + k * 5; q[0] = alive(en[k]) && en[k].st != E_DROP; q[1] = en[k].p.x; q[2] = en[k].p.z; q[3] = en[k].st == E_ATK && en[k].hitI == 0 ? en[k].t / .1f : -1; q[4] = en[k].yaw; } for (int k = 0; k < 3; k++) { float* q = b + 110 + k * 3; q[0] = picks[k].on; q[1] = picks[k].p.x; q[2] = picks[k].p.y < 1 ? picks[k].p.z : 999; } return b; }
 EMSCRIPTEN_KEEPALIVE void g_resize(int w, int h) { R.cw = w; R.ch = h; emscripten_set_canvas_element_size("#c", w, h); }
 EMSCRIPTEN_KEEPALIVE void g_move(float x, float y) { V3 f = fwd(camYaw), r{-f.z, 0, f.x}; float l = sqrtf(x * x + y * y); if (l > 1) { x /= l; y /= l; } mv = f * y + r * x; }
 EMSCRIPTEN_KEEPALIVE void g_look(float x, float y) { if (mode != PLAY) return; lastLook = 0; camYaw = wrapA(camYaw - x); camPitch = clampf(camPitch + y, -.55f, 1.15f); }
