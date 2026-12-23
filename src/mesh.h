@@ -2,16 +2,26 @@
 #pragma once
 #include "math.h"
 #include <concepts>
+#include <algorithm>
 #include <cstdint>
 #include <vector>
 enum Mat { M_CLOTH, M_SKIN, M_METAL, M_GLOW, M_MASK, M_FLOOR, M_STONE, M_HAIR, M_LENS, M_LEATHER, M_FUR, M_FACE, M_WOOD };
 struct Col { float r, g, b; };
 struct Vtx { V3 p, n; uint8_t c[4]; uint8_t b[4]; uint8_t w[4]; };  // c.a = material; four bones and weights. Static: b[1] = drops from above, w[1] = assembly delay
 struct Ring { V3 c; float rx, rzf, rzb; int a = 0, b = 0; float w = 0; float e = 2; };
+struct Chunk { V3 c; float r; int i0, n; };
 struct Mesh {
   std::vector<Vtx> v; std::vector<uint32_t> i;
   unsigned vao = 0, vbo = 0, ibo = 0; int count = 0, bk = 0; // bk: 1 + first layer of its baked skin, 0 = plain vertex colours
   Col col{1, 1, 1}; int mat = 0, ba = 0, bb = 0; float bw = 0;
+  std::vector<Chunk> ch;
+  // group triangles by place so that parts out of view can be skipped
+  void chunk(float S) {
+    struct K { int k; uint32_t t; }; std::vector<K> o(i.size() / 3); for (uint32_t t = 0; t < o.size(); t++) { V3 p = (v[i[t * 3]].p + v[i[t * 3 + 1]].p + v[i[t * 3 + 2]].p) * (1 / 3.f); auto q = [&](float x) { return std::clamp((int)floorf(x / S) + 8, 0, 15); }; o[t] = {q(p.x) * 32 + q(p.z) * 2 + (p.y > 11), t}; }
+    std::stable_sort(o.begin(), o.end(), [](const K& a, const K& b) { return a.k < b.k; }); std::vector<uint32_t> n(i.size()); ch.clear();
+    for (size_t a = 0; a < o.size();) { size_t b = a; V3 lo{1e9f, 1e9f, 1e9f}, hi = lo * -1; for (; b < o.size() && o[b].k == o[a].k; b++) for (int j = 0; j < 3; j++) { uint32_t x = i[o[b].t * 3 + j]; n[b * 3 + j] = x; V3 p = v[x].p; lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)}; hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)}; } ch.push_back({(lo + hi) * .5f, len(hi - lo) * .5f + .6f, (int)a * 3, (int)(b - a) * 3}); a = b; }
+    i.swap(n);
+  }
   void paint(Col c, int m) { col = c; mat = m; }
   void bone(int a, int b = 0, float w = 0) { ba = a; bb = b; bw = w; }
   int vert(V3 p) {

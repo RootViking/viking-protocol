@@ -15,6 +15,8 @@
 - Traced lighting baked into every arena: soft sky light, torchlight and light bouncing between surfaces
 - Wall torches, Warden statues and dragon prows everywhere, and a centrepiece for each arena: a hanging longship, a floating rune gate, a carved world tree and a chained forge hammer. Their runes light the ground
 - All seven weapons remodelled, and fires burn with animated flames
+- Weapon swings leave a fine arc of light
+- Faster: arena parts out of view are skipped, and shadows and reflections use light copies of the props
 - Wardens standing against the camera fade so they never block the view
 - Finishers: a heavy strike ends a staggered Warden marked in orange, restores health and fills Momentum
 - Signature moves: Stalkers pounce, Bulwarks charge and stun themselves against walls, Shades blink behind you. Waiting Wardens spread out to surround you

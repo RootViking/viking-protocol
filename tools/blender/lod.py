@@ -1,0 +1,9 @@
+# light copies of the props, used for shadows, reflections and the Fast setting
+import sys,struct,math;sys.path.insert(0,'.')
+import bpy,bmesh,numpy as np
+from scipy.spatial import cKDTree
+bpy.ops.wm.read_factory_settings(use_empty=True)
+DT=np.dtype([('p','<f4',3),('n','i1',3),('s','u1')])
+for n,t in dict(statue=1700,prow=1300,ship=2200,tree=4200,boughs=3600,ring=2600,hammer=1500,treerune=3200,ringrune=2200,hammerrune=700).items():
+    r=open(n+'.bin','rb').read();nv,ni=struct.unpack_from('<II',r);d=np.frombuffer(r,DT,nv,8);i=np.frombuffer(r,'<u4',ni,8+nv*16).reshape(-1,3);me=bpy.data.meshes.new(n);me.from_pydata(d['p'].tolist(),[],i.tolist());b=bmesh.new();b.from_mesh(me);bmesh.ops.remove_doubles(b,verts=b.verts,dist=.0008);b.to_mesh(me);b.free();o=bpy.data.objects.new(n,me);bpy.context.scene.collection.objects.link(o);m=o.modifiers.new('t','TRIANGULATE');m=o.modifiers.new('d','DECIMATE');m.ratio=min(1,t/(ni/3));bpy.context.view_layer.update();q=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));q.polygons.foreach_set('use_smooth',[True]*len(q.polygons));q.set_sharp_from_angle(angle=math.radians(50));q.calc_loop_triangles()
+    co=np.array([v.co[:] for v in q.vertices]);lv=np.empty(len(q.loops),int);q.loops.foreach_get('vertex_index',lv);nr=np.empty(len(q.loops)*3);q.corner_normals.foreach_get('vector',nr);nr=nr.reshape(-1,3);tr=np.empty(len(q.loop_triangles)*3,int);q.loop_triangles.foreach_get('loops',tr);key=np.concatenate([lv[:,None],np.round(nr*30).astype(int)],1);_,fi,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);inv=inv.ravel();P=co[lv[fi]];_,k=cKDTree(d['p']).query(P);e=np.zeros(len(fi),DT);e['p']=P;e['n']=np.round(nr[fi]*127);e['s']=d['s'][k];open(n+'_lo.bin','wb').write(struct.pack('<II',len(e),len(tr))+e.tobytes()+inv[tr].astype('<u4').tobytes());print(n,ni//3,'->',len(tr)//3)

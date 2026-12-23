@@ -101,6 +101,8 @@ static const char* FS_FX = HDR R"(in vec3 U;in vec4 C;out vec4 o;uniform float u
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 void main(){vec2 p=clamp(U.xy,-1.,1.);float k=1.;int t=int(U.z+.5);
+  if(t==7){ // blade arc: x is age along the sweep, y runs from grip to edge. Fine streaks, a bright cutting edge, a soft tail
+    float y=p.y*.5+.5,a=clamp(p.x,0.,1.),f=pow(1.-a,1.7); float st=n2(vec2(y*26.,a*2.5+3.))*.65+n2(vec2(y*61.,a*4.))*.35; float body=pow(y,3.2)*(.20+.75*st)*.55,edge=exp(-pow((y-.955)/.030,2.))*(1.3-.6*a); float head=exp(-a*a*90.)*pow(y,1.5)*.5; o=vec4(C.rgb*(body+edge+head)*f*smoothstep(1.,.985,y),0.); return; }
   if(t==6){ // flame: noise climbing through a tapering body, white-gold at the root and red at the tips
     float sd=fract(U.z)*97.,y=p.y*.5+.5,T=uT*2.1+sd; float n=n2(vec2(p.x*1.7+sd,y*2.3-T*1.25))*.62+n2(vec2(p.x*4.1-sd,y*4.8-T*2.1))*.30+n2(vec2(p.x*9.,y*9.-T*3.4))*.12; float x=p.x+(n-.5)*1.05*y+sin(T*1.7+y*3.)*.10*y;
     float w=mix(.46,.05,pow(y,.85))*smoothstep(-.02,.13,y); float b=smoothstep(w,w*.12,abs(x))*smoothstep(1.,.35,y+(n-.45)*.95); float hot=smoothstep(.25,.95,b)*(1.-y*.85); vec3 c=mix(vec3(.95,.13,.015),vec3(1.,.46,.09),smoothstep(.05,.6,b)); c=mix(c,vec3(1.,.84,.46),hot); o=vec4(c*b*(1.0+.75*hot),b*.55)*C.a; return; }

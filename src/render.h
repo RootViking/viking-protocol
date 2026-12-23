@@ -25,6 +25,9 @@ struct Prog {
 struct FxV { V3 p; float u, v, t; float c[4]; };
 struct Fx {
   std::vector<FxV> v;
+  void strip(V3 a, V3 b, V3 c, V3 d, Col k, float add, float u0, float u1) { // a,b at the grip, d,c at the edge; u is age
+    FxV q[4] = {{a, u0, -1, 7}, {b, u1, -1, 7}, {c, u1, 1, 7}, {d, u0, 1, 7}}; for (auto& w : q) { w.c[0] = k.r * add; w.c[1] = k.g * add; w.c[2] = k.b * add; w.c[3] = 0; } for (int i : {0, 1, 2, 0, 2, 3}) v.push_back(q[i]);
+  }
   void quad(V3 a, V3 b, V3 c, V3 d, Col k, float add, float cover, float type) { // a,b,c,d map to uv corners
     FxV q[4] = {{a, -1, -1, type}, {b, 1, -1, type}, {c, 1, 1, type}, {d, -1, 1, type}};
     for (auto& w : q) { w.c[0] = k.r * add; w.c[1] = k.g * add; w.c[2] = k.b * add; w.c[3] = cover; }
@@ -77,7 +80,12 @@ struct Renderer {
   }
   void bones(const float* b) { glUniform4fv(cur->u("uB"), 123, b); }
   void bonesW(const float* b) { glUniform4fv(cur->u("uB"), 51, b); }
-  void draw(Mesh& m, int mode) { if (!m.count) return; cur->i("uMode", mode); cur->i("uBk", m.bk); glBindVertexArray(m.vao); glDrawElements(GL_TRIANGLES, m.count, GL_UNSIGNED_INT, 0); }
+  M4 seen; bool cull = false; int drawn = 0; // chunks outside this view are skipped
+  bool visible(const Chunk& k) const { const float* m = seen.m; for (int p = 0; p < 6; p++) { int r = p >> 1; float s = p & 1 ? -1.f : 1.f, a = m[3] + s * m[r], b = m[7] + s * m[4 + r], c = m[11] + s * m[8 + r], d = m[15] + s * m[12 + r]; if (a * k.c.x + b * k.c.y + c * k.c.z + d < -k.r * sqrtf(a * a + b * b + c * c)) return false; } return true; }
+  void draw(Mesh& m, int mode) {
+    if (!m.count) return; cur->i("uMode", mode); cur->i("uBk", m.bk); glBindVertexArray(m.vao); if (!cull || m.ch.empty()) { glDrawElements(GL_TRIANGLES, m.count, GL_UNSIGNED_INT, 0); drawn += m.count; return; }
+    int a = 0, n = 0; auto go = [&] { if (n) { glDrawElements(GL_TRIANGLES, n, GL_UNSIGNED_INT, (void*)(intptr_t)(a * 4)); drawn += n; } }; for (auto& k : m.ch) { if (!visible(k)) continue; if (n && k.i0 == a + n) { n += k.n; continue; } go(); a = k.i0; n = k.n; } go();
+  }
   void use(Prog& p) { cur = &p; glUseProgram(p.id); }
   void full() { glBindVertexArray(nullVao); glDrawArrays(GL_TRIANGLES, 0, 3); }
   void drawSky(const Frame& F, float mir) { V3 z = norm(F.at - F.eye), x = norm(cross(z, {0, 1, 0})), y = cross(x, z); float t = tanf(F.fov * D2R / 2); use(sky); sky.v3("uZ", z); sky.v3("uX", x * (t * W / H)); sky.v3("uY", y * t); sky.f("uT", F.t); sky.v3("uFog", F.fog); sky.v3("uAu", F.auA); sky.v3("uAv", F.auB); sky.f("uMir", mir); glDepthMask(0); full(); glDepthMask(1); }
@@ -88,7 +96,7 @@ struct Renderer {
     V3 fc = F.focus; fc.x = roundf(fc.x * 4) / 4; fc.z = roundf(fc.z * 4) / 4; fc.y = roundf(fc.y * 2) / 2;
     M4 S = ortho(19, 1, 120) * lookAt(fc + sun * 65, fc, {0, 1, 0});
     glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glEnable(GL_CULL_FACE); glDisable(GL_BLEND);
-    glBindFramebuffer(GL_FRAMEBUFFER, shFbo); glViewport(0, 0, SH, SH); glClear(GL_DEPTH_BUFFER_BIT); use(depth); depth.m("uVP", S); depth.f("uOut", 0); depth.f("uAsm", F.asmT); depth.f("uT", F.t); depth.f("uCheer", F.cheer); glCullFace(GL_BACK); pass = 0; glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(2, 3); scene(0); glDisable(GL_POLYGON_OFFSET_FILL);
+    glBindFramebuffer(GL_FRAMEBUFFER, shFbo); glViewport(0, 0, SH, SH); glClear(GL_DEPTH_BUFFER_BIT); use(depth); depth.m("uVP", S); depth.f("uOut", 0); depth.f("uAsm", F.asmT); depth.f("uT", F.t); depth.f("uCheer", F.cheer); glCullFace(GL_BACK); pass = 0; cull = F.asmT > 5; seen = S; drawn = 0; glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(2, 3); scene(0); glDisable(GL_POLYGON_OFFSET_FILL);
     auto setup = [&](const M4& vp, int ps) {
       use(mesh); mesh.m("uVP", vp); mesh.m("uSVP", S); mesh.f("uOut", 0); mesh.f("uAsm", F.asmT); mesh.f("uCheer", F.cheer); mesh.v3("uCam", ps == 1 ? V3{F.eye.x, F.eye.y, F.eye.z} : F.eye); mesh.v3("uSun", sun); mesh.v3("uFog", F.fog); mesh.v3("uAmb", F.amb); mesh.v2("uRes", W, H); mesh.f("uT", F.t); mesh.f("uFlash", 0); mesh.f("uSlow", F.slow); mesh.f("uReflOn", reflect); mesh.i("uPass", ps); mesh.v3("uRim", F.amb); mesh.v3("uLin", {.02f, .12f, .10f}); mesh.f("uBurn", 0); mesh.v3("uGlow", {1, 1, 1});
       float a[32], c[24]; for (int k = 0; k < 8; k++) { auto& l = k < 4 ? F.L[k] : F.S[k - 4]; a[k * 4] = l.p.x; a[k * 4 + 1] = l.p.y; a[k * 4 + 2] = l.p.z; a[k * 4 + 3] = l.i; c[k * 3] = l.c.r; c[k * 3 + 1] = l.c.g; c[k * 3 + 2] = l.c.b; }
@@ -97,9 +105,9 @@ struct Renderer {
     };
     if (reflect) {
       M4 mir; mir.m[5] = -1; M4 rvp = VP * mir;
-      glBindFramebuffer(GL_FRAMEBUFFER, rfF); glViewport(0, 0, W / 2, H / 2); glClear(GL_DEPTH_BUFFER_BIT); drawSky(F, -1); setup(rvp, 1); glCullFace(GL_FRONT); pass = 1; scene(1); glCullFace(GL_BACK); flush(rvp, false);
+      glBindFramebuffer(GL_FRAMEBUFFER, rfF); glViewport(0, 0, W / 2, H / 2); glClear(GL_DEPTH_BUFFER_BIT); drawSky(F, -1); setup(rvp, 1); glCullFace(GL_FRONT); pass = 1; seen = rvp; scene(1); glCullFace(GL_BACK); flush(rvp, false);
     }
-    glBindFramebuffer(GL_FRAMEBUFFER, msFbo); glViewport(0, 0, W, H); glClear(GL_DEPTH_BUFFER_BIT); setup(VP, 2); pass = 2; scene(2);
+    glBindFramebuffer(GL_FRAMEBUFFER, msFbo); glViewport(0, 0, W, H); glClear(GL_DEPTH_BUFFER_BIT); setup(VP, 2); pass = 2; seen = VP; scene(2); cull = false;
     drawSky(F, 1); flush(VP, true); if (extra) { extra(P, V); glBindFramebuffer(GL_FRAMEBUFFER, msFbo); glActiveTexture(GL_TEXTURE0); glDepthMask(1); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); }
     glBindFramebuffer(GL_READ_FRAMEBUFFER, msFbo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, hdrF); glBlitFramebuffer(0, 0, W, H, 0, 0, W, H, GL_COLOR_BUFFER_BIT, GL_NEAREST); bool deep = scale >= .75f; if (deep) glBlitFramebuffer(0, 0, W, H, 0, 0, W, H, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
     glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE);
