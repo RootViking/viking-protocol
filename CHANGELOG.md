@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Momentum: moving, dashing and wall-running make strikes stronger and break guards. Standing still makes them weak and easy to block
+- Wardens finish attacks they have started, recover from repeated hits, and surround a player who stays put
+- Dashing just as a strike lands opens nearby guards. Strikes from behind do extra damage
+- Wardens hit harder and healing between waves is lower
+- The inside of the coat no longer catches light
+
 ## Patch 1.2
 
 - New hero: face sculpted from the owner's portrait, long black coat with lapels, black shirt and gold pin

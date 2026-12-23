@@ -58,7 +58,7 @@ void main(){
   if(m==3) em+=alb*2.6*uGlow;
   if(m==5){ vec2 uv=gl_FragCoord.xy/uRes; float wet=smoothstep(.52,.75,vn(W.xz*.16+11.)); if(uReflOn>.5){ vec2 q=uv+(vec2(vn(W.xz*6.),vn(W.xz*6.+9.))-.5)*mix(.030,.006,wet); float b=mix(.006,.0012,wet); vec3 rf=(texture(uRefl,q).rgb*2.+texture(uRefl,q+vec2(b,b)).rgb+texture(uRefl,q-vec2(b,b)).rgb+texture(uRefl,q+vec2(b,-b)).rgb+texture(uRefl,q+vec2(-b,b)).rgb)/6.; c+=rf*mix(.035,.30,wet)*(.35+.65*pow(1.-nv,3.))+rf*kn*.12; }
     vec2 p=W.xz; float dw=length(p-uWave.xy)-uWave.z; em+=vec3(.55,.75,.62)*uWave.w*exp(-dw*dw*4.)*.55; float bf=smoothstep(1.4,0.,abs(uAsm-1.6-length(p)*.045)); em+=vec3(.55,.38,.16)*bf*.5*step(uAsm,6.); }
-  if(m==7) c=min(c,alb*3.2+.012); if(m==8) c=mix(vec3(.004,.009,.008),vec3(.020,.034,.031),smoothstep(1.700,1.790,O.y)); if(!room){ c+=uRim*pow(1.-nv,3.)*(m==8?0.:m==7?.03:.16); float pk=max(c.r,max(c.g,c.b)),lim=m==2?.95:m==1?.80:m==8?.10:.55; if(pk>lim) c*=(lim+(pk-lim)/(1.+(pk-lim)*6.))/pk; } c+=em; // no highlight on a body can blow out to white
+  if(m==7) c=min(c,alb*3.2+.012); if(m==8) c=mix(vec3(.004,.009,.008),vec3(.020,.034,.031),smoothstep(1.700,1.790,O.y)); if(!room){ if(back&&M!=3) c=min(c*.35,vec3(.014,.015,.017)); else c+=uRim*pow(1.-nv,3.)*(m==8?0.:m==7?.03:m==0?.07:.14); float pk=max(c.r,max(c.g,c.b)),lim=m==2?.95:m==1?.80:m==8?.10:.55; if(pk>lim) c*=(lim+(pk-lim)/(1.+(pk-lim)*6.))/pk; } c+=em; // no highlight on a body can blow out to white
   float ht=clamp(W.y/40.,0.,1.); vec3 fog=uFog*mix(1.,1.9,ht); float den=1.-exp(-pow(cd*.0098,1.6)); den=max(den,smoothstep(-1.5,-13.,W.y)*.97); c=mix(c,W.y<-1.5?uFog*.35:fog,den*.94);
   if(any(isnan(c))||any(isinf(c))) c=uFog; // an invalid pixel must never reach the bloom
   o=vec4(clamp(c,0.,24.),1);
