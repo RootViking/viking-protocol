@@ -6,7 +6,7 @@
 #include <cstdio>
 namespace fxk {
 enum Id { HIT, BLAST, BOLT, POWER, HEAL, RUIN, SHIELD, ELEC, N }; struct Def { const char16_t* f; float s; };
-static const Def D[N] = {{u"/fx/a/hit_eff.efk", .16f}, {u"/fx/c/SonicBoom.efk", .12f}, {u"/fx/c/LightningStrike.efk", .07f}, {u"/fx/b/PowerUp.efk", .30f}, {u"/fx/b/HealPotion2.efk", .11f}, {u"/fx/a/boss_death.efk", .25f}, {u"/fx/b/MagicShield.efk", .30f}, {u"/fx/a/electric_dust.efk", .16f}};
+static const Def D[N] = {{u"/fx/a/hit_eff.efk", .16f}, {u"/fx/c/SonicBoom.efk", .055f}, {u"/fx/c/LightningStrike.efk", .07f}, {u"/fx/b/PowerUp.efk", .30f}, {u"/fx/b/HealPotion2.efk", .11f}, {u"/fx/a/boss_death.efk", .25f}, {u"/fx/b/MagicShield.efk", .30f}, {u"/fx/a/electric_dust.efk", .16f}};
 inline EffekseerRendererGL::RendererRef ren; inline Effekseer::ManagerRef man; inline Effekseer::EffectRef eff[N]; inline float frame = 0; inline int loaded = 0;
 inline void init() {
   ren = EffekseerRendererGL::Renderer::Create(6000, EffekseerRendererGL::OpenGLDeviceType::OpenGLES3); if (ren == nullptr) { printf("effekseer renderer unavailable\n"); return; } ren->SetRestorationOfStatesFlag(true); man = Effekseer::Manager::Create(6000);

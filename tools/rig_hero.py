@@ -86,7 +86,7 @@ class Out:
     def __init__(s):s.v=[];s.f=[];s.c=[];s.m=[];s.i=[];s.w=[];s.n=0
     def add(s,v,f,c,mt,I,Wt):
         n=len(v);s.v.append(v);s.f.append(f+s.n);s.c.append(np.broadcast_to(c,(n,3)).astype(float));s.m.append(np.broadcast_to(mt,(n,)).astype(int));s.i.append(np.broadcast_to(I,(n,4)).astype(int));s.w.append(np.broadcast_to(Wt,(n,4)).astype(float));s.n+=n
-COAT=np.array([.085,.135,.155]);GOLD=np.array([.95,.66,.26]);SKC=np.array([.70,.475,.365]);HR=np.array([.115,.085,.066]);BT=np.array([.10,.085,.075])
+COAT=np.array([.105,.110,.120]);GOLD=np.array([.95,.66,.26]);SKC=np.array([.735,.480,.305]);HR=np.array([.115,.085,.066]);BT=np.array([.10,.085,.075])
 def mix(a,b,t):return a*(1-t)[:,None]+b*t[:,None]
 def paintHead(v):
     x,y,z=v.T;a=abs(x);n=len(v);c=np.tile(SKC,(n,1));mt=np.full(n,SKIN);nz=lambda f:np.sin(x*f*1.3+3*np.sin(y*f*.7))*np.sin(z*f+2*np.sin(x*f*.9))
@@ -113,24 +113,25 @@ def cone(p,a,b,ra,rb):
 def smin(a,b,k):h=np.maximum(k-abs(a-b),0)/k;return np.minimum(a,b)-h*h*k*.25
 def rbox(p,c,h,r):q=abs(p-np.array(c))-np.array(h)+r;return np.linalg.norm(np.maximum(q,0),axis=1)+np.minimum(q.max(1),0)-r
 def build(o,TB,TH,lod):
-    v,f,_=sub(parts['boot']);v,f=simp(v,f,4200//lod);s=np.sign(v[:,0]);p=v*SC;cx=.16*SC;th=np.radians(9)*s;d=p-np.c_[cx*s,np.zeros(len(p)),np.full(len(p),.0)];q=np.c_[d[:,0]*np.cos(th)-d[:,2]*np.sin(th)+.10*s,p[:,1],d[:,0]*np.sin(th)+d[:,2]*np.cos(th)-.02]
-    I=np.zeros((len(v),4),int);w=np.zeros((len(v),4));I[:,0]=np.where(s>0,LFT,RFT);I[:,1]=np.where(s>0,LS,RS);t=ss(.09,.15,q[:,1]);w[:,0]=1-t;w[:,1]=t;tr=ss(.118,.124,q[:,1]);c=mix(np.tile(BT,(len(v),1)),np.array([.075,.085,.095]),tr);c[q[:,1]<.028]=[.03,.028,.026];o.add(q,f,c,np.where(tr>.5,CLOTH,LEATHER),I,w)
-    v,f,_=sub(parts['head']);v,f=simp(v,f,TH);c,mt,ct=paintHead(v);q=v*SC;I=np.zeros((len(v),4),int);w=np.zeros((len(v),4));I[:,0]=CHEST;I[:,1]=HEAD;t=ss(1.560,1.600,q[:,1]);t=np.where(ct,t*.35,t);t=np.where((v[:,2]>.075)&(v[:,1]>1.435)&~ct,1.,t);w[:,0]=1-t;w[:,1]=t;o.add(q,f,c,mt,I,w)
-    glasses(o,lod);mantle(o,lod)
-    v,f,_=sub(parts['body']);v,f=simp(v,f,TB);f=fill(v,f);q,I,w,wa=body(v);c,mt=paintBody(v,q);o.add(q,f,c,mt,I,w)
+    v,f,_=sub(parts['boot']);v,f=simp(v,f,4200//lod);s=np.sign(v[:,0]);p=v*SC;cx=.16*SC;th=np.radians(9)*s;d=p-np.c_[cx*s,np.zeros(len(p)),np.full(len(p),.0)];q=np.c_[d[:,0]*np.cos(th)-d[:,2]*np.sin(th)+.10*s,p[:,1],d[:,0]*np.sin(th)+d[:,2]*np.cos(th)-.02];tk=ss(.170,.215,q[:,1])[:,None];ce=np.c_[.10*s,q[:,1],np.full(len(q),-.012)];dd=q-ce;rr=np.hypot(dd[:,0],dd[:,2])[:,None]+1e-6;q=np.where(tk>0,ce+dd*np.c_[1+0*rr,1+0*rr,1+0*rr]*(1-tk+tk*np.minimum(1,.050/rr)),q)
+    I=np.zeros((len(v),4),int);w=np.zeros((len(v),4));I[:,0]=np.where(s>0,LFT,RFT);I[:,1]=np.where(s>0,LS,RS);t=ss(.09,.15,q[:,1]);w[:,0]=1-t;w[:,1]=t;tr=ss(.118,.124,q[:,1]);c=mix(np.tile(BT,(len(v),1)),np.array([.075,.078,.086]),tr);c[q[:,1]<.028]=[.03,.028,.026];o.add(q,f,c,np.where(tr>.5,CLOTH,LEATHER),I,w)
+    face(o,lod)
+    hf=parts['head'];hf=hf[(V[hf][:,:,1]<1.500-.41*V[hf][:,:,2]).all(1)&~((V[hf][:,:,2]>.075)&(V[hf][:,:,1]>1.435)).any(1)];v,f,_=sub(hf);v,f=simp(v,f,TH//5);c=np.tile(COAT,(len(v),1));mt=np.full(len(v),CLOTH);ct=np.ones(len(v),bool);q=v*SC;I=np.zeros((len(v),4),int);w=np.zeros((len(v),4));I[:,0]=CHEST;I[:,1]=HEAD;t=ss(1.560,1.600,q[:,1]);t=np.where(ct,t*.35,t);t=np.where((v[:,2]>.075)&(v[:,1]>1.435)&~ct,1.,t);w[:,0]=1-t;w[:,1]=t;o.add(q,f,c,mt,I,w)
+    v,f,_=sub(parts['body']);v,f=simp(v,f,TB);f=fill(v,f);q,I,w,wa=body(v);c,mt=paintBody(v,q);q[:,1]=np.where((v[:,1]<.30)&(wa<.5),np.maximum(q[:,1],.268),q[:,1]);o.add(q,f,c,mt,I,w);dress(o,lod)
     ball=trimesh.creation.icosphere(subdivisions=2 if lod==1 else 1,radius=1.)
     def dot(c,r,b,b2=0,t=0.,col=GOLD):o.add(ball.vertices*np.array(r)+np.array(c),ball.faces,col,METAL,[b,b2,0,0],[1-t,t,0,0])
     fz=lambda x0,y0:V[(abs(x-x0)<.006)&(abs(y-y0)<.006)&(z>0),2].max()
-    for by in(1.461,1.369,1.268,1.166,1.051):Y=by*SC;t=float(ss(1.19,1.34,Y));u=float(ss(1.03,1.13,Y));dot([.004*SC,Y,fz(.004,by)*SC],[.0115,.0115,.007],SPINE if u>.5 and t<.99 else CHEST if t>=.99 else HIPS,CHEST if t<.99 else 0,t if t<.99 else 0)
+    for by in(1.051,.965):Y=by*SC;t=float(ss(1.19,1.34,Y));u=float(ss(1.03,1.13,Y));dot([.012,Y,fz(.012/SC,by)*SC+.004],[.0125,.0125,.006],SPINE if u>.5 and t<.99 else CHEST if t>=.99 else HIPS,CHEST if t<.99 else 0,t if t<.99 else 0,BTN)
     m_=20 if lod==1 else 12;lv=[(1.02,.140,.100),(1.12,.138,.102),(1.24,.166,.112),(1.34,.188,.112),(1.43,.188,.104),(1.51,.140,.075)];P=np.array([[np.sin(t_)*a_,h_,np.cos(t_)*b_] for h_,a_,b_ in lv for t_ in np.arange(m_)*2*np.pi/m_]);ff=[]
     for i_ in range(len(lv)-1):
         for j_ in range(m_):A,Bq,C,D=i_*m_+j_,i_*m_+(j_+1)%m_,(i_+1)*m_+j_,(i_+1)*m_+(j_+1)%m_;ff+=[[A,Bq,C],[Bq,D,C]]
+    for s_ in(1,-1):o.add(ball.vertices*np.array([.046,.115,.066])+np.array([s_*.166,1.365,-.022]),ball.faces,COAT*.8,CLOTH,[CHEST,LA if s_>0 else RA,SPINE,0],[.62,.23,.15,0])
     W0=torso(P[:,1]);o.add(P,np.array(ff),COAT*.8,CLOTH,[HIPS,SPINE,CHEST,0],W0)  # solid body under the coat, seen when an arm lifts
     for s in(1,-1):
         T,Sn=(LT,LS) if s>0 else (RT,RS);X=.10*s
         def fl(p):
             d=cone(p,[X*.95,.99,-.004],[X,.54,.004],.100,.064);d=smin(d,cone(p,[X,.54,.004],[X,.18,-.012],.064,.066),.05);d=smin(d,np.linalg.norm((p-[X,.37,-.022])/[1,2.1,1],axis=1)-.058,.05);a=np.arctan2(p[:,0]-X,p[:,2]);d=d-.004*np.exp(-a*a/.035)+.0045*np.exp(-((p[:,1]-.53)/.06)**2)*np.sin(p[:,1]*105+a*1.5);return np.maximum(np.maximum(d,.205-p[:,1]),p[:,1]-1.03)
-        v,f=mc(fl,[X-.13,.19,-.13],[X+.13,1.05,.13],.0105*(1+.8*(lod-1)));I=np.zeros((len(v),4),int);w=np.zeros((len(v),4));I[:]=[T,HIPS,Sn,0];a=ss(.88,1.0,v[:,1])*.7;b=ss(.60,.46,v[:,1]);w[:,1]=a;w[:,2]=b*(1-a);w[:,0]=1-w[:,1]-w[:,2];o.add(v,f,np.array([.075,.085,.095]),CLOTH,I,w)
+        v,f=mc(fl,[X-.13,.19,-.13],[X+.13,1.05,.13],.0105*(1+.8*(lod-1)));I=np.zeros((len(v),4),int);w=np.zeros((len(v),4));I[:]=[T,HIPS,Sn,0];a=ss(.88,1.0,v[:,1])*.7;b=ss(.60,.46,v[:,1]);w[:,1]=a;w[:,2]=b*(1-a);w[:,0]=1-w[:,1]-w[:,2];o.add(v,f,np.array([.075,.078,.086]),CLOTH,I,w)
         P=lambda a,yy,zz:np.array([.200*s+s*a,yy-.027,zz-.02])
         def fh(p):
             d=rbox(p,P(.014,.922,.001),[.0145,.030,.040],.013);d=smin(d,cone(p,P(0,.995,0),P(.006,.940,0),.0275,.024),.02)
@@ -205,6 +206,53 @@ def mantle(o,lod): # fur mantle over the shoulders, wide belt with buckle, leath
             for j_ in range(m_-1):A,Bq,C,D=i_*m_+j_,((i_+1)%nn)*m_+j_,i_*m_+j_+1,((i_+1)%nn)*m_+j_+1;ff+=[[A,Bq,C],[Bq,D,C]]
         o.add(P.reshape(-1,3),np.array(ff),np.array([.17,.10,.06]),LEATHER,[LF if s_>0 else RF,0,0,0],[1.,0,0,0])
         for h_,r_ in((1.012,.0695),(1.138,.0790)):t_=np.arange(nn)*2*np.pi/nn;v_,f_=tube(np.c_[.200*s_+np.sin(t_)*r_*.95,np.full(nn,h_),-.02+np.cos(t_)*r_][:, :],.0032,6,True);o.add(v_,f_,GOLD,METAL,[LF if s_>0 else RF,0,0,0],[1.,0,0,0])
+BTN=np.array([.16,.165,.175]);FACE=11;HS,HO=.97,np.array([0,1.750,.047]);lin2s=lambda c:np.clip(np.where(c<=.0031308,c*12.92,1.055*np.clip(c,1e-9,1)**(1/2.4)-.055),0,1)
+def face(o,lod): # the approved head: measured from the owner's portrait
+    d=np.load('game_hi.npz' if lod==1 else 'game_lo.npz');g=lambda k:[d[f'{k}_{q}'] for q in 'vnfwc']
+    v,_,f,w,c=g('head');v2,f2=simp(v,f,30000 if lod==1 else 6000);k=cKDTree(v).query(v2)[1];q=v2*HS+HO;t=ss(1.585,1.630,q[:,1]);I=np.zeros((len(q),4),int);W_=np.zeros((len(q),4));I[:,0]=CHEST;I[:,1]=HEAD;I[:,3]=np.round(w[k]*40);W_[:,0]=1-t;W_[:,1]=t;o.add(q,f2,lin2s(c[k]),FACE,I,W_)
+    for n,mt in(('hair',HAIR),('beard',HAIR),('core',HAIR),('gold',METAL),('lens',LENS)):v,_,f,w,c=g(n);o.add(v*HS+HO,f,lin2s(c),mt,[HEAD,0,0,0],[1.,0,0,0])
+def flat(o,fz): # press the old buttons and flap under the new shirt front
+    for v in o.v[-2:]:
+        k=(abs(v[:,0])<.075)&(v[:,1]>1.120)&(v[:,1]<1.62)&(v[:,2]>.02);v[k,2]=np.minimum(v[k,2],fz(v[k,0],v[k,1])-.0035)
+def dress(o,lod): # black shirt, notched lapels, shirt and coat collars, six-square pin
+    from scipy.interpolate import griddata
+    from scipy.ndimage import gaussian_filter,median_filter
+    k=(z>0)&(ax<.20)&(y>.90)&(y<1.50)&~isarm&(N[:,2]>-.2);gx,gy=np.linspace(-.20,.20,81),np.linspace(.96,1.60,129);XX,YY=np.meshgrid(gx,gy,indexing='ij');Z=griddata(V[k][:,:2]*SC,V[k][:,2]*SC,(XX,YY),'linear');Z2=griddata(V[k][:,:2]*SC,V[k][:,2]*SC,(XX,YY),'nearest');Z=np.where(np.isfinite(Z),Z,Z2);Z=gaussian_filter(median_filter(Z,7),1.2)
+    from scipy.interpolate import RegularGridInterpolator as RG;zi=RG((gx,gy),Z,bounds_error=False,fill_value=None);fz=lambda X,Y:zi(np.c_[np.ravel(X),np.ravel(Y)]).reshape(np.shape(X));flat(o,fz)
+    vee=lambda Y:.078*np.clip((Y-1.135)/.43,0,1)**.85;K=1 if lod==1 else 2
+    def edge(Y):
+        w=.092*np.clip((Y-1.135)/.32,0,1)**.70;return vee(Y)+np.where(Y>1.462,np.where(Y<1.478,.060,.078-.040*np.clip((Y-1.478)/.10,0,1)),w)
+    def grid(X,Y,Zz,col,flip,bw=None):
+        nj,nu=X.shape;v=np.c_[X.ravel(),Y.ravel(),Zz.ravel()];i=np.arange(nj*nu).reshape(nj,nu);a,b,c,d=i[:-1,:-1].ravel(),i[:-1,1:].ravel(),i[1:,:-1].ravel(),i[1:,1:].ravel();f=np.r_[np.c_[a,b,c],np.c_[b,d,c]];f=f[:,::-1] if flip else f
+        if bw is None:I=np.zeros((len(v),4),int);I[:,:3]=[HIPS,SPINE,CHEST];W_=torso(v[:,1])
+        else:I,W_=bw(v)
+        o.add(v,f,col,CLOTH,I,W_)
+    SHIRT=np.array([.050,.052,.058]);LAP=np.array([.135,.140,.152])
+    for s in(1,-1):
+        Y=np.linspace(1.137,1.590,44//K)[:,None];u=np.linspace(0,1,9//K+1)[None];X=u*(vee(Y)+.012);grid(s*X,Y+0*X,fz(s*X,Y+0*X)+.0035+.0012*np.sin(Y*120+u*3)*u,SHIRT,s<0)
+        Y=np.linspace(1.139,1.588,72//K)[:,None];u=np.r_[np.linspace(0,1,9//K+1),1.0][None];X=vee(Y)+(edge(Y)-vee(Y))*u;z_=fz(s*X,Y+0*X)+.0115+.004*np.sin(u*np.pi);z_[:,-1]-=.013;grid(s*X,Y+0*X,z_,LAP,s<0)
+        def wrap(a0,a1,n,top,mid,bot,col,up):
+            a=np.linspace(a0,a1,n);u=np.linspace(0,1,n);r=[np.array([fn(c_,z_,u_) for c_,z_,u_ in zip(np.cos(a),np.sin(a),u)]) for fn in(top,mid,bot)];P=np.stack(r,1);P[:,:,0]*=s
+            def bw(v):I=np.zeros((len(v),4),int);I[:]=[CHEST,HEAD,0,0];t=np.tile([up,0,0],n);return I,np.c_[1-t,t,0*t,0*t]
+            grid(P[:,:,0],P[:,:,1],P[:,:,2],col,s>0,bw)
+        zc=.002;lf=lambda u:np.clip(1-abs(u-.13)/.20,0,1)**1.1;st=lambda c,z_,u:np.array([c*.0705,1.632-.046*np.clip((z_-.2)/.8,0,1)**1.2,z_*.0715+zc])
+        def sb(c,z_,u):
+            p=np.array([c*.088+.005+.012*lf(u),1.572-.010*(z_>0)-.086*lf(u),z_*.092+zc+.016*lf(u)])
+            if z_>.2:p[2]=max(p[2],float(fz(np.array(s*p[0]),np.array(p[1])))+.0125)
+            return p
+        wrap(np.pi/2,-np.pi*.53,34//K,st,lambda c,z_,u:st(c,z_,u)*.55+sb(c,z_,u)*.45+np.array([c*.007,0,z_*.007]),sb,SHIRT*1.25,.25)
+        e=lambda u:ss(0,.35,u);ct=lambda c,z_,u:np.array([c*.090,1.585+.038*e(u),z_*.092+zc-.004])
+        cb=lambda c,z_,u:np.array([c*.140,1.556-.004*e(u),z_*.126+zc-.010]);wrap(np.pi*.20,-np.pi*.53,26//K,ct,lambda c,z_,u:ct(c,z_,u)*.65+cb(c,z_,u)*.35+np.array([c*.010,.012,z_*.010]),cb,LAP,0)
+    def bx(X,Y,h,col,mt,off,b=CHEST):
+        n=np.array([-(float(fz(np.array(X+.01),np.array(Y)))-float(fz(np.array(X-.01),np.array(Y))))/.02,0,1.]);n/=np.linalg.norm(n);xa=np.cross([0,1,0],n);M_=np.c_[xa,[0,1,0],n];q=trimesh.creation.box(np.array(h)*2);o.add(q.vertices@M_.T+[X,Y,float(fz(np.array(X),np.array(Y)))+off],q.faces,col,mt,[b,0,0,0],[1.,0,0,0])
+    for i in range(6):bx(.098+(i%3)*.0165,1.405+(i//3)*.0165,[.0058,.0058,.0025],GOLD,METAL,.0165)
+    bx(.128,1.330,[.040,.0055,.0035],LAP,CLOTH,.004)
+    for Y in(1.215,1.300,1.385,1.470):bx(0,Y,[.0052,.0052,.0022],BTN,LEATHER,.0065)
+def facetex():
+    d=np.load('game_hi.npz');Rm,S_,C=d['R'],float(d['S']),d['C'];X0,Y0,W_,H_=500,270,620,775;from PIL import Image
+    im=Image.open('gtex.png').convert('RGB').crop((X0,Y0,X0+W_,Y0+H_)).resize((512,640),Image.LANCZOS).quantize(256,dither=0);pal=np.array(im.getpalette()[:768],np.uint8);pal=np.r_[pal,np.zeros(768-len(pal),np.uint8)]
+    A=Rm.T/S_/HS;b=C-A@HO;u=np.r_[A[0]/W_,(b[0]-X0)/W_];v=np.r_[-A[1]/H_,(-b[1]-Y0)/H_] # p@R = R.T p
+    return struct.pack('<8f',*u,*v)+pal.tobytes()+np.array(im,np.uint8).tobytes()
 def finish(o):
     v=np.concatenate(o.v);f=np.concatenate(o.f);c=np.concatenate(o.c);mt=np.concatenate(o.m);I=np.concatenate(o.i);w=np.concatenate(o.w)
     n=np.zeros_like(v);fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])
@@ -213,5 +261,5 @@ def finish(o):
     print('verts',len(v),'tris',len(f),v.min(0).round(2),v.max(0).round(2));b=struct.pack('<II',len(v),len(f)*3)
     a=np.zeros(len(v),dtype=[('p','<i2',4),('n','i1',4),('c','u1',4),('i','u1',4),('w','u1',4)]);a['p'][:,:3]=np.round(v/2.2*32767);a['n'][:,:3]=np.round(n*127);a['c'][:,:3]=np.clip(c*255,0,255);a['c'][:,3]=mt;a['i']=I;a['w']=w8;return b+a.tobytes()+f.astype('<u4').tobytes(),(v,f,c,mt)
 h=Out();build(h,34000,34000,1);l=Out();build(l,7000,10500,2)
-bh,D=finish(h);bl,_=finish(l);open('hero.bin','wb').write(struct.pack('<%df'%(51+96),*B.flatten(),*CJ.flatten())+bh+bl);print('bytes',len(bh)+len(bl))
+bh,D=finish(h);bl,_=finish(l);open('hero.bin','wb').write(struct.pack('<%df'%(51+96),*B.flatten(),*CJ.flatten())+bh+bl+facetex());print('bytes',len(bh)+len(bl))
 np.savez('hero.npz',v=D[0],f=D[1],c=D[2],m=D[3])

@@ -45,7 +45,7 @@ inline void upload(Mesh& m, bool dyn = false) {
   glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, 1, 36, (void*)24); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, 0, 36, (void*)28); glVertexAttribPointer(4, 4, GL_UNSIGNED_BYTE, 1, 36, (void*)32);
 }
 struct Renderer {
-  Prog mesh, depth, sky, fx, down, up, post; GLuint shTex = 0, shFbo = 0, msFbo = 0, msC = 0, msD = 0, hdrT = 0, hdrF = 0, rfT = 0, rfF = 0, rfD = 0, fxVao, fxVbo, nullVao; GLuint blT[6] = {}, blF[6] = {}; int blW[6], blH[6];
+  Prog mesh, depth, sky, fx, down, up, post; GLuint faceT = 0; float faceUV[8] = {}; GLuint shTex = 0, shFbo = 0, msFbo = 0, msC = 0, msD = 0, hdrT = 0, hdrF = 0, rfT = 0, rfF = 0, rfD = 0, fxVao, fxVbo, nullVao; GLuint blT[6] = {}, blF[6] = {}; int blW[6], blH[6];
   int W = 0, H = 0, cw = 0, ch = 0; float scale = 1; bool reflect = true, hdr = false; Fx fxq; M4 VP; Prog* cur = nullptr; std::function<void(const M4&, const M4&)> extra; int pass = 0; static const int SH = 2048;
   GLuint tex(int w, int h, GLenum in, GLenum f, GLenum t, bool lin = true) { GLuint x; glGenTextures(1, &x); glBindTexture(GL_TEXTURE_2D, x); glTexImage2D(GL_TEXTURE_2D, 0, in, w, h, 0, f, t, 0); GLint q = lin ? GL_LINEAR : GL_NEAREST; glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, q); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, q); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); return x; }
   GLuint colorTex(int w, int h) { return hdr ? tex(w, h, GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT) : tex(w, h, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE); }
@@ -92,7 +92,7 @@ struct Renderer {
       use(mesh); mesh.m("uVP", vp); mesh.m("uSVP", S); mesh.f("uOut", 0); mesh.f("uAsm", F.asmT); mesh.f("uCheer", F.cheer); mesh.v3("uCam", ps == 1 ? V3{F.eye.x, F.eye.y, F.eye.z} : F.eye); mesh.v3("uSun", sun); mesh.v3("uFog", F.fog); mesh.v3("uAmb", F.amb); mesh.v2("uRes", W, H); mesh.f("uT", F.t); mesh.f("uFlash", 0); mesh.f("uSlow", F.slow); mesh.f("uReflOn", reflect); mesh.i("uPass", ps); mesh.v3("uRim", F.amb); mesh.v3("uLin", {.02f, .12f, .10f}); mesh.f("uBurn", 0); mesh.v3("uGlow", {1, 1, 1});
       float a[32], c[24]; for (int k = 0; k < 8; k++) { auto& l = k < 4 ? F.L[k] : F.S[k - 4]; a[k * 4] = l.p.x; a[k * 4 + 1] = l.p.y; a[k * 4 + 2] = l.p.z; a[k * 4 + 3] = l.i; c[k * 3] = l.c.r; c[k * 3 + 1] = l.c.g; c[k * 3 + 2] = l.c.b; }
       glUniform4fv(mesh.u("uL"), 8, a); glUniform3fv(mesh.u("uLC"), 8, c); glUniform4fv(mesh.u("uWave"), 1, F.wave);
-      mesh.i("uShadow", 0); mesh.i("uRefl", 1); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, shTex); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, ps == 1 ? 0 : rfT); glActiveTexture(GL_TEXTURE0);
+      mesh.i("uShadow", 0); mesh.i("uRefl", 1); mesh.i("uFace", 2); glUniform4fv(mesh.u("uFu"), 1, faceUV); glUniform4fv(mesh.u("uFv"), 1, faceUV + 4); glActiveTexture(GL_TEXTURE2); glBindSampler(2, 0); glBindTexture(GL_TEXTURE_2D, faceT); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, shTex); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, ps == 1 ? 0 : rfT); glActiveTexture(GL_TEXTURE0);
     };
     if (reflect) {
       M4 mir; mir.m[5] = -1; M4 rvp = VP * mir;
