@@ -64,7 +64,11 @@ gw=sk.vertex_groups.new(name='pin')
 for i in range(nu):
     for j in range(nv):gw.add([i*nv+j],1. if j<3 else 0.,'REPLACE')
 bpy.ops.object.effector_add(type='WIND',location=(.3,-3,.6),rotation=(math.radians(-82),0,math.radians(8)));w=bpy.context.object;w.field.strength=2.5;w.field.noise=1.5;w.field.flow=.4
-sim(sk,34,.35,1.6,-.01,q=6);bpy.data.objects.remove(w);log('skirt')
+sim(sk,34,.35,1.6,-.01,q=6);bpy.data.objects.remove(w)
+me=sk.data;co=np.array([v.co[:] for v in me.vertices]);ed=np.array([e.vertices[:] for e in me.edges]);wt=(ss(.62,.80,co[:,2])*ss(1.045,1.02,co[:,2])*.9+.10)[:,None]
+for _ in range(16):
+    a_=np.zeros_like(co);n_=np.zeros(len(co));np.add.at(a_,ed[:,0],co[ed[:,1]]);np.add.at(a_,ed[:,1],co[ed[:,0]]);np.add.at(n_,ed.ravel(),1);co=co+(a_/np.maximum(n_,1)[:,None]-co)*wt*.6
+me.vertices.foreach_set('co',co.ravel());me.update();log('skirt')
 for o in(up,sk):mod(o,'SOLIDIFY',thickness=.0042,offset=1);mod(o,'SUBSURF',levels=1,render_levels=2)
 # piping along the skirt's front edges and hem
 q=np.array([(*p.co,) for p in sk.data.vertices]).reshape(nu,nv,3);g=np.stack([q[...,0],q[...,2],-q[...,1]],-1)

@@ -36,7 +36,7 @@ nu,nv=128,58;u,v=np.meshgrid(np.linspace(0,1,nu),np.linspace(0,1,nv),indexing='i
 f=[(i*nv+j,(i+1)*nv+j,(i+1)*nv+j+1,i*nv+j+1) for i in range(nu-1) for j in range(nv-1) if not(i==nu//2 and j>20)]
 sk=obj('coat_skirt',P.reshape(-1,3),[g[::-1] for g in f],COAT);pin(sk,lambda g:(g[:,1]>1.055-.855*2.6/57)*1.)
 dressform(.158,.122,.262,.262,1.045,.155,-.035,.013)
-bpy.ops.object.effector_add(type='WIND',location=(.3,-3,.6),rotation=(math.radians(-82),0,math.radians(8)));w=bpy.context.object;w.field.strength=2.5;w.field.noise=1.5;sim(sk,34,.35,1.6,-.01,q=6);bpy.data.objects.remove(w);log('skirt')
+bpy.ops.object.effector_add(type='WIND',location=(.3,-3,.6),rotation=(math.radians(-82),0,math.radians(8)));w=bpy.context.object;w.field.strength=2.5;w.field.noise=1.5;sim(sk,34,.35,1.6,-.01,q=6);bpy.data.objects.remove(w);smooth_near(sk,lambda g:ss(.62,.80,g[:,1])*ss(1.045,1.02,g[:,1])*.9+.10,16);log('skirt')
 for o in(up,sk):mod(o,'SOLIDIFY',thickness=.004,offset=1);mod(o,'SUBSURF',levels=1,render_levels=2)
 q=np.array([(*p.co,) for p in sk.data.vertices]).reshape(nu,nv,3);g=np.stack([q[...,0],q[...,2],-q[...,1]],-1)
 for e in(g[0],g[-1],g[:,-1]):tube('piping',e,.0030,LAP)
@@ -69,10 +69,10 @@ def lame(c,ax,upv,t0,t1,r0,r1,p0,p1,bulge=0,dip=0):
     zz=np.cross(ax,upv)
     def fn(u,v):a=np.radians(p0+(p1-p0)*u);t=t0+(t1-t0)*v+dip*np.cos(a)*v;r=r0+(r1-r0)*v+bulge*np.sin(v*pi);return c+t[...,None]*ax+(np.cos(a)*r)[...,None]*upv+(np.sin(a)*r)[...,None]*zz
     return fn
-for k in (2,):shell('yoke%d'%k,lame(SHO+V(-.010,-.006,0),AD,UP,-.030+.030*k,.014+.030*k,.0765-.002*k,.0830-.0035*k,-84+k*8,84-k*8,.003,.012),44,8,LAP,.0046,.0015,1,BRASS if k==2 else STRAP,.0024,'b',mirror=True)
+for k in ():shell('yoke%d'%k,lame(SHO+V(-.010,-.006,0),AD,UP,-.030+.030*k,.014+.030*k,.0765-.002*k,.0830-.0035*k,-84+k*8,84-k*8,.003,.012),44,8,LAP,.0046,.0015,1,BRASS if k==2 else STRAP,.0024,'b',mirror=True)
 shell('cuff',lame(SHO,AD,UP,.455,.560,.0625,.0655,0,360,.002,-.006),60,8,LAP,.0045,.0015,1,BRASS,.0026,'a',mirror=True,close=True)
 for t in(.485,.52):
-    for s in(1,-1):tube('cuffband',ringpts(SHO+AD*t,AD,UP,.0665-.0*t)*V(s,1,1),.0024,BRASS,True)
+    for s in(1,-1):tube('cuffband',ringpts(SHO+AD*t,AD,UP,(.0690 if t<.5 else .0700))*V(s,1,1),.0030,BRASS,True)
 # ---------------- hands: skin fingers, fingerless gloves ----------------
 R=np.stack([UP,-AD,V(0,0,1)]);W=V(.200,.923,-.02)
 def hq(p):return (p-SHO)@R.T+SHO-W        # wrist-centred, hanging frame: x outwards, y up, z forward

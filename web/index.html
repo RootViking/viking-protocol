@@ -22,6 +22,7 @@ button.go{background:var(--gold);color:#1b1204;border-color:var(--gold);font-siz
 #title p{margin:0;max-width:33ch;font-size:20px;color:#cfe5db}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .arenas button[aria-pressed=true],.seg button[aria-pressed=true]{background:#1a5a48;border-color:var(--jade)}
+  .rk{display:grid;justify-content:start;grid-template-columns:auto 170px;gap:4px 14px;align-items:center;color:var(--dim)}.rk b{color:var(--gold);font-size:1.15em}.rk i{height:6px;background:#0c2622;display:block}.rk u{display:block;height:100%;background:var(--gold)}.rk span{grid-column:1/-1}.ov .rk{justify-content:center;justify-items:center;grid-template-columns:auto 220px}.ov .rk i{width:100%}
 #best{color:var(--gold);min-height:1.4em}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:16px;justify-items:center;background:var(--deep);z-index:9;transition:opacity .7s;text-align:center;padding:24px}
 #load .six{display:grid;grid-template-columns:repeat(3,22px);gap:9px}#load i{height:22px;background:var(--gold);animation:pop 1.2s infinite both}
@@ -80,9 +81,10 @@ body.touch #wps,body.touch #abl,body.touch #tip.k{display:none}body.touch #hpn{d
 
 <main id="title" class="layer" hidden>
   <h1>Viking<br>Protocol</h1>
-  <p>You enter with bare hands. The Wardens do not. Find a weapon, use the walls, stay alive.</p>
+  <p>The Wardens never stop coming. Find a weapon, use the walls, stay alive.</p>
   <div class="row arenas" id="ars"></div>
   <div class="row"><button class="go" id="play">Enter the hall</button><button id="how">Controls and sound</button></div>
+  <div id="rk" class="rk"></div>
   <div id="best"></div>
 </main>
 
@@ -109,7 +111,7 @@ body.touch #wps,body.touch #abl,body.touch #tip.k{display:none}body.touch #hpn{d
   <p id="ymsg" hidden></p><p id="mcr" hidden></p><p style="font-size:14px;color:var(--dim)">Physics: Jolt. Motion: ozz-animation and Quaternius. Effects: Effekseer, with samples by NextSoft, Pierre and AndrewFM.</p>
   <div class="row seg" id="ql" style="justify-content:center"></div>
   <div class="row" style="justify-content:center"><button class="go" id="resume">Resume</button><button id="quit">Quit to title</button></div></section>
-<section id="over" class="layer ov" hidden><h2>You fell</h2><p id="ot"></p><div id="stats"></div><div class="row" style="justify-content:center"><button class="go" id="again">Fight again</button><button id="home">Title screen</button></div></section>
+<section id="over" class="layer ov" hidden><h2>You fell</h2><p id="ot"></p><div id="stats"></div><div id="rk2" class="rk"></div><div class="row" style="justify-content:center"><button class="go" id="again">Fight again</button><button id="home">Title screen</button></div></section>
 <script src="audio.js"></script>
 <script>
 {
@@ -124,7 +126,10 @@ $('pk').innerHTML='<div></div>'.repeat(3);$('abl').innerHTML=[['slow','Q'],['sho
 const RN=[['Fury','All strikes hit 15% harder','M20 85V15L70 40M20 45L70 70'],['Vigor','+25 maximum health, and heal 45','M25 85V15M75 85V15M25 25L75 55'],['Swift','Move and strike faster','M20 85V15H45L70 40M20 50H45L75 85'],['Leech','Each Warden you break heals you','M50 85V15M25 40L50 15L75 40'],['Storm','Long combos call chain lightning','M65 15L30 45H70L35 85'],['Hourglass','Slowed time lasts 40% longer','M25 15H75L25 85H75Z'],['Quake','Shockwave recharges faster and reaches further','M25 85V15L50 45L75 15V85'],['Ember','Heavy strikes explode','M70 15L30 50L70 85'],['Ward','A perfect dodge releases a blast','M50 85V15M20 15L50 45L80 15'],['Rise again','Return once from death','M50 15V85M25 30L75 70M75 30L25 70']];
 const KEYS=[['W A S D','Move'],['Mouse','Look'],['Left click','Light strikes, chain them'],['Right click / F','Heavy strike or launcher'],['Space','Jump, twice for a double jump'],['Shift','Dash. Hold to sprint'],['Dash at a wall','Wall-run, then strike or jump'],['Right click in air','Dive slam'],['1 to 6, wheel','Weapons'],['Q','Slow time'],['E','Shockwave'],['R','Berserk when rage is full'],['Esc','Pause']];
 $('keys').innerHTML=KEYS.map(k=>`<div><span><kbd>${k[0]}</kbd></span><span>${k[1]}</span></div>`).join('');
-const pick=()=>{$('ars').innerHTML=ARN.map((n,i)=>`<button id="ar${i}" aria-pressed="${i==ar}">${n}</button>`).join('');ARN.forEach((n,i)=>$('ar'+i).onclick=()=>{ar=i;store.s('ar',i);pick();M._g_arena(i);A.sfx(18,.8)});$('best').textContent=best.s?`Best run: wave ${best.w}, ${best.s.toLocaleString()} points`:''};
+// ranks: renown from every run adds up and is never lost
+const RANKS=[['Thrall',0,'Earn renown in the arenas to rise.'],['Karl',150,'Begin each run with a staff.'],['Drengr',450,'15 more health.'],['Huscarl',1000,'Begin with full Focus.'],['Hersir',1900,'Finishers heal more.'],['Jarl',3200,'Rise once from death each run.'],['Konungr',5500,'Begin each run with the katana.']];
+let ren=store.g('ren',0);const rkOf=v=>{let r=0;RANKS.forEach((q,i)=>{if(v>=q[1])r=i});return r},rkBar=()=>{const r=rkOf(ren),n=RANKS[r+1];return`<b>${RANKS[r][0]}</b><i><u style="width:${n?Math.min(100,(ren-RANKS[r][1])/(n[1]-RANKS[r][1])*100).toFixed(1):100}%"></u></i><span>${n?`${(n[1]-ren).toLocaleString()} renown to ${n[0]}: ${n[2].toLowerCase()}`:'The highest rank. The hall is yours.'}</span>`};
+const pick=()=>{$('rk').innerHTML=rkBar();$('ars').innerHTML=ARN.map((n,i)=>`<button id="ar${i}" aria-pressed="${i==ar}">${n}</button>`).join('');ARN.forEach((n,i)=>$('ar'+i).onclick=()=>{ar=i;store.s('ar',i);pick();M._g_arena(i);A.sfx(18,.8)});$('best').textContent=best.s?`Best run: wave ${best.w}, ${best.s.toLocaleString()} points`:''};
 const qlt=()=>{$('ql').innerHTML=['Auto quality','Fast','Full'].map((n,i)=>`<button id="q${i}" aria-pressed="${i==ql}">${n}</button>`).join('');[0,1,2].forEach(i=>$('q'+i).onclick=()=>{ql=i;store.s('ql',i);M._g_quality(i);qlt()})};
 const show=(id,v)=>$(id).hidden=!v;
 let bq=[];function banner(a,b=''){const e=$('ban');q('.big',e).textContent=a;q('p',e).textContent=b;e.classList.remove('show');void e.offsetWidth;e.classList.add('show')}
@@ -137,7 +142,7 @@ globalThis.onGameEvent=(id,a,b)=>{
   if(id==100){banner(b?'Archon':'Wave '+a,b?'Break its stance. Jump the shockwave.':'');A.level(b?4:Math.min(3,a));if(seen<5&&a<=5&&!b){tip((touch?TT:TIPS)[a-1]);seen=a;store.s('seen',a)}if(!b)A.gong()}
   if(id==101){banner(b?'Archon broken':'Wave cleared');A.level(b?1:Math.max(1,A.lv-1))}
   if(id==102){const o=[a&255,a>>8&255,a>>16&255];if(document.pointerLockElement)document.exitPointerLock();$('cards').innerHTML=o.map((r,i)=>`<button id="rn${i}"><svg viewBox="0 0 100 100"><path d="${RN[r][2]}"/></svg><strong>${RN[r][0]}${own[r]?' '+(own[r]+1):''}</strong><span>${RN[r][1]}</span></button>`).join('');o.forEach((r,i)=>$('rn'+i).onclick=()=>takeRune(i,r));offered=o;runeAt=performance.now();show('rune',1);$('touch').classList.remove('on')}
-  if(id==103){run=false;const h=hud();if(a>best.s){best={s:Math.round(a),w:b};store.s('best',best);$('ot').textContent='A new best run.'}else $('ot').textContent='The program keeps your score. It does not keep you.';$('stats').innerHTML=[['Wave',b],['Score',Math.round(a).toLocaleString()],['Wardens broken',h[17]],['Best combo',h[14]]].map(s=>`<div><span class="big">${s[1]}</span><span>${s[0]}</span></div>`).join('');if(document.pointerLockElement)document.exitPointerLock();show('over',1);show('hud',0);$('touch').classList.remove('on');A.level(0)}
+  if(id==103){run=false;const h=hud();if(a>best.s){best={s:Math.round(a),w:b};store.s('best',best);$('ot').textContent='A new best run.'}else $('ot').textContent='The program keeps your score. It does not keep you.';$('stats').innerHTML=[['Wave',b],['Score',Math.round(a).toLocaleString()],['Wardens broken',h[17]],['Best combo',h[14]]].map(s=>`<div><span class="big">${s[1]}</span><span>${s[0]}</span></div>`).join('');{const r0=rkOf(ren),got=Math.round(a/55+Math.max(0,b-1)*12);ren+=got;store.s('ren',ren);const r1=rkOf(ren);$('rk2').innerHTML=rkBar();$('ot').textContent=(r1>r0?`You rise to ${RANKS[r1][0]}. ${RANKS[r1][2]}`:$('ot').textContent)+` +${got} renown.`}if(document.pointerLockElement)document.exitPointerLock();show('over',1);show('hud',0);$('touch').classList.remove('on');A.level(0)}
   if(id==104){if(a>0){banner(WPN[a]+' · '+RTN[RAR[a]]);if(!met[a]){met[a]=1;tip(WT[a],5200)}}else tip(`<b>${WPN[-a]} broke.</b> Another will appear somewhere in the arena.`)}
   if(id==108)banner('Cast down');
   if(id==111){banner('Relic: '+WPN[a]);tip('<b>A relic hangs high above the arena.</b> Take a launch pad and double jump, or climb from a wall-run.',5600)}
@@ -156,7 +161,7 @@ const upright=()=>touch&&innerHeight>innerWidth&&Math.min(innerWidth,innerHeight
 function turn(){const u=upright(),b=document.body.style;document.body.classList.toggle('side',u);b.width=u?innerHeight+'px':'';b.height=u?innerWidth+'px':'';b.transform=u?`translateX(${innerWidth}px) rotate(90deg)`:'';if(M)size()}
 function wide(){if(!touch)return;const d=document.documentElement,lk=()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch{}};try{const p=d.requestFullscreen&&!document.fullscreenElement?d.requestFullscreen({navigationUI:'hide'}):0;p&&p.then?p.then(lk).catch(()=>{}):lk()}catch{}}
 addEventListener('resize',turn);
-function start(){A.init();wide();own={};$('own').innerHTML='';show('title',0);show('over',0);show('hud',1);run=true;paused=false;M._g_pause(0);M._g_start(ar);if(touch)$('touch').classList.add('on');else lock();A.level(1);$('c').focus()}
+function start(){A.init();wide();own={};$('own').innerHTML='';show('title',0);show('over',0);show('hud',1);run=true;paused=false;M._g_pause(0);M._g_rank(rkOf(ren));M._g_start(ar);if(touch)$('touch').classList.add('on');else lock();A.level(1);$('c').focus()}
 function pause(v){if(!run&&v&&mode)return;paused=v;M._g_pause(v?1:0);show('pause',v);A.duck(v);if(v){if(document.pointerLockElement)document.exitPointerLock();$('ph').textContent=run?'Paused':'Controls and sound';$('resume').textContent=run?'Resume':'Back';show('quit',run);$('touch').classList.remove('on')}else if(run){if(touch)$('touch').classList.add('on');else lock()}}
 function title(){run=false;paused=false;M._g_pause(0);M._g_title();M._g_arena(ar);show('pause',0);show('over',0);show('hud',0);show('rune',0);show('title',1);$('touch').classList.remove('on');A.duck(0);A.level(0);pick()}
 $('play').onclick=start;$('again').onclick=start;$('home').onclick=title;$('quit').onclick=title;$('resume').onclick=()=>pause(false);$('how').onclick=()=>{A.init();pause(true)};$('pz').onclick=()=>pause(true);
@@ -211,7 +216,7 @@ function size(){const d=Math.min(devicePixelRatio||1,touch?1.6:1.75);M._g_resize
 globalThis.onGameFail=()=>{$('lt').textContent='This game needs WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari.';q('.six').hidden=true};
 // materials: grey JPEGs (colour detail | height) become colour, slope and height for the renderer
 async function mats(){try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='tex.js';s.onload=ok;s.onerror=no;document.head.append(s)});const N=1024,c=document.createElement('canvas');c.width=N*2;c.height=N;const x=c.getContext('2d',{willReadFrequently:true});for(let l=0;l<4;l++){const b=Uint8Array.from(atob(VP_TEX[l]),v=>v.charCodeAt(0));x.drawImage(await createImageBitmap(new Blob([b],{type:'image/jpeg'})),0,0);const d=x.getImageData(0,0,N*2,N).data,P=M._g_texbuf(),o=new Uint8Array(M.HEAPF32.buffer,P,N*N*4),h=(i,j)=>d[((j&N-1)*N*2+N+(i&N-1))*4];for(let j=0,k=0;j<N;j++)for(let i=0;i<N;i++,k+=4){o[k]=d[(j*N*2+i)*4];o[k+1]=Math.max(0,Math.min(255,127.5+(h(i+1,j)-h(i-1,j))*2.4));o[k+2]=Math.max(0,Math.min(255,127.5+(h(i,j+1)-h(i,j-1))*2.4));o[k+3]=h(i,j)}M._g_tex(l);await new Promise(r=>setTimeout(r))}M._g_tex(4);globalThis.VP_TEX=null;const Z=touch?1024:2048,L=VP_SKIN.length;c.width=c.height=1024;for(let l=0;l<L;l++){const b=Uint8Array.from(atob(VP_SKIN[l]),v=>v.charCodeAt(0)),im=await createImageBitmap(new Blob([b],{type:'image/jpeg'}),{resizeWidth:Z,resizeHeight:Z,resizeQuality:'high'});for(let y=0;y<Z;y+=1024)for(let i=0;i<Z;i+=1024){x.drawImage(im,-i,-y);const d=x.getImageData(0,0,1024,1024).data;M.HEAPU8?M.HEAPU8.set(d,M._g_texbuf()):new Uint8Array(M.HEAPF32.buffer).set(d,M._g_texbuf());M._g_skin(Z,L,l,i,y);await new Promise(r=>setTimeout(r))}im.close()}if(L)M._g_skin(Z,L,-1,0,0);globalThis.VP_SKIN=null}catch(e){console.warn('materials unavailable',e&&e.message)}}
-globalThis.onGameReady=()=>{M=Module;hp=M._g_hud();document.body.classList.toggle('touch',touch);M._g_touch(touch?1:0);M._g_quality(ql);M._g_arena(ar);size();mats();addEventListener('resize',size);pick();qlt();mic();show('title',1);$('load').style.opacity=0;setTimeout(()=>$('load').remove(),750);tick();turn();started=true};
+globalThis.onGameReady=()=>{M=Module;hp=M._g_hud();document.body.classList.toggle('touch',touch);M._g_touch(touch?1:0);M._g_quality(ql);M._g_arena(ar);size();$('lt').textContent='Dressing the fighters';Promise.race([mats(),new Promise(r=>setTimeout(r,20000))]).then(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').remove(),750)});addEventListener('resize',size);pick();qlt();mic();show('title',1);tick();turn();started=true};
 globalThis.VP={get M(){return M},hud};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&run&&!paused&&$('rune').hidden)pause(true)});
 }

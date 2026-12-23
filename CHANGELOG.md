@@ -15,6 +15,8 @@
 - Traced lighting baked into every arena: soft sky light, torchlight and light bouncing between surfaces
 - Wall torches, Warden statues, dragon prows, and a longship hanging in the Longhouse
 - Finishers: a heavy strike ends a staggered Warden marked in orange, restores health and fills Momentum
+- Signature moves: Stalkers pounce, Bulwarks charge and stun themselves against walls, Shades blink behind you. Waiting Wardens spread out to surround you
+- Ranks: renown from every run is kept and unlocks lasting boons
 - Hits freeze only the two fighters involved, bodies rock when struck, and limbs follow through on springs
 - Automatic quality settles on one level instead of switching back and forth
 
