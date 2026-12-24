@@ -28,7 +28,7 @@ static bool trace(V3 o, V3 d, float& t, int& hit, bool any) {
 }
 static bool blocked(V3 o, V3 d, float t) { int h; return trace(o, d, t, h, true); }
 static uint32_t rs = 1; static float rn() { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (rs & 0xffffff) / 16777216.f; }
-static const V3 SUN = norm({.42f, .8f, .46f}), SUNC{1.75f, 1.42f, 1.05f}, FIREC{1.f, .52f, .20f}; static V3 AMB, AUR; static std::vector<V3> fires;
+static const V3 SUN = norm({.42f, .8f, .46f}), FIREC{1.f, .52f, .20f}; static V3 AMB, AUR, SUNC; static std::vector<V3> fires;
 static V3 mul(V3 a, V3 b) { return {a.x * b.x, a.y * b.y, a.z * b.z}; }
 static V3 sky(V3 d) { float y = std::max(d.y, 0.f); return AMB * (.55f + 1.15f * y) + AUR * (.55f * expf(-powf((y - .28f) / .22f, 2))); }
 static V3 torch(V3 p, V3 n, int shadows) { V3 r{}; for (auto& f : fires) { V3 at = f + V3{0, .35f, 0}, d = at - p; float r2 = dot(d, d); if (r2 > 24 * 24) continue; float l = sqrtf(r2); d = d / std::max(l, 1e-4f); float k = dot(n, d); if (k <= 0) continue; float a = 7.5f / (1 + r2 * .42f) * k * (1 - smooth(clampf((l - 16) / 8, 0, 1))); if (a < .004f) continue; float v = 0; for (int s = 0; s < shadows; s++) { V3 j = at + V3{rn() - .5f, rn() - .2f, rn() - .5f} * .5f - p; float jl = len(j); if (!blocked(p, j / jl, jl - .55f)) v += 1.f / shadows; } r += FIREC * (a * v); } return r; }
@@ -40,7 +40,7 @@ static V3 light(V3 p, V3 n, int rays) {
   return s * (1.f / rays) + torch(o, n, 4);
 }
 int main(int c, char** v) {
-  int id = atoi(v[1]), rays = atoi(v[2]); static const V3 A_[4] = {{.27f, .33f, .35f}, {.30f, .30f, .42f}, {.38f, .33f, .26f}, {.34f, .26f, .24f}}, U_[4] = {{.05f, .42f, .32f}, {.22f, .16f, .52f}, {.52f, .30f, .12f}, {.52f, .12f, .07f}}; AMB = A_[id]; AUR = U_[id];
+  int id = atoi(v[1]), rays = atoi(v[2]); static const V3 A_[4] = {{.17f, .235f, .33f}, {.205f, .222f, .315f}, {.215f, .245f, .315f}, {.180f, .178f, .220f}}, U_[4] = {{.04f, .34f, .30f}, {.12f, .17f, .36f}, {.30f, .16f, .05f}, {.42f, .08f, .04f}}, K_[4] = {{.98f, 1.24f, 1.66f}, {1.20f, 1.18f, 1.58f}, {2.45f, 1.52f, .74f}, {1.70f, .98f, .66f}}; SUNC = K_[id]; AMB = A_[id]; AUR = U_[id];
   loadProps(); Mesh::plain = true; Mesh low = makeArena(id).body; Mesh::plain = false; Arena A = makeArena(id); fires = A.fires; rs = 77 + id;
   auto add = [&](Mesh& m, bool floor) { for (size_t k = 0; k + 2 < m.i.size(); k += 3) { auto &a = m.v[m.i[k]], &b = m.v[m.i[k + 1]], &q = m.v[m.i[k + 2]]; if (a.b[2]) continue; Tri t{a.p, b.p - a.p, q.p - a.p, {}, {a.c[0] / 255.f, a.c[1] / 255.f, a.c[2] / 255.f}, a.c[3]}; t.n = cross(t.e1, t.e2); if (len(t.n) < 1e-9f) continue; t.n = norm(t.n); if (dot(t.n, a.n) < 0) t.n = t.n * -1; if (floor) t.c = {.33f, .33f, .32f}; tr.push_back(t); } }; add(A.body, false); add(A.floor, true);
   ix.resize(tr.size()); std::iota(ix.begin(), ix.end(), 0); for (auto& t : tr) ce.push_back(t.a + (t.e1 + t.e2) * (1 / 3.f)); nd.reserve(tr.size() * 2 + 8); nd.push_back({}); build(0, 0, (int)tr.size());

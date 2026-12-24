@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Every arena is captured from inside, and metal, leather, wet stone and glass reflect it, on phones as well
+- Night sky: a snow-covered range rendered in Blender, moonlit clouds, a moon and stars. Each arena has its own light, fog and colour grade
+- Set dressing sculpted in Blender: carved wall friezes, fallen columns, rock heaps, abandoned swords and helms, candles and ivy, all with re-baked light
+- Hits throw a flash, splinters, embers and dust; dust and smoke are torn by noise. Fighters are edged by the key light
+- Fixed stray bright pixels along small triangles
 - Momentum: moving, dashing and wall-running make strikes stronger and break guards. Standing still makes them weak and easy to block
 - Wardens finish attacks they have started, recover from repeated hits, and surround a player who stays put
 - Dashing just as a strike lands opens nearby guards. Strikes from behind do extra damage
