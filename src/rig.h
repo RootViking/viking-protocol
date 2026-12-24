@@ -22,9 +22,9 @@ inline Qt eulq(float x, float y, float z) { return axq({0, 1, 0}, y) * axq({1, 0
 inline Xf qx(Qt q) { Xf r; float x = q.x, y = q.y, z = q.z, w = q.w; r.x = {1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)}; r.y = {2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)}; r.z = {2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)}; return r; }
 inline Qt xq(const Xf& m) { V3 a = norm(m.x), b = norm(m.y), c = norm(m.z); float t = a.x + b.y + c.z; Qt q; if (t > 0) { float s = sqrtf(t + 1) * 2; q = {(b.z - c.y) / s, (c.x - a.z) / s, (a.y - b.x) / s, s / 4}; } else if (a.x > b.y && a.x > c.z) { float s = sqrtf(1 + a.x - b.y - c.z) * 2; q = {s / 4, (b.x + a.y) / s, (c.x + a.z) / s, (b.z - c.y) / s}; } else if (b.y > c.z) { float s = sqrtf(1 + b.y - a.x - c.z) * 2; q = {(b.x + a.y) / s, s / 4, (c.y + b.z) / s, (c.x - a.z) / s}; } else { float s = sqrtf(1 + c.z - a.x - b.y) * 2; q = {(c.x + a.z) / s, (c.y + b.z) / s, s / 4, (a.y - b.x) / s}; } return nq(q); }
 inline Xf arc(V3 a, V3 b) { a = norm(a); b = norm(b); V3 c = cross(a, b); float d = dot(a, b); if (d < -.9995f) return euler(180, 0, 0); return qx(nq({c.x, c.y, c.z, 1 + d})); }
-struct QPose { Qt q[NB]; V3 hip; float spin = 0, flip = 0, roll = 0; };
+struct QPose { Qt q[NB]; V3 hip; float spin = 0, flip = 0, roll = 0, free = 0; }; /* free: 1 = the hips keep their captured height, as in a roll or flip */
 inline QPose toQ(const Pose& p) { QPose r; for (int b = 0; b < TAIL; b++) r.q[b] = eulq(p.v[b * 3], p.v[b * 3 + 1], p.v[b * 3 + 2]); r.hip = {p.v[P_HX], p.v[P_HY], p.v[P_HZ]}; r.spin = p.v[P_SPIN]; r.flip = p.v[P_FLIP]; return r; }
-inline QPose mixP(const QPose& a, const QPose& b, float t) { QPose r; for (int k = 0; k < NB; k++) r.q[k] = mixq(a.q[k], b.q[k], t); r.hip = mix(a.hip, b.hip, t); r.spin = mix(a.spin, b.spin, t); r.flip = mix(a.flip, b.flip, t); r.roll = mix(a.roll, b.roll, t); return r; }
+inline QPose mixP(const QPose& a, const QPose& b, float t) { QPose r; for (int k = 0; k < NB; k++) r.q[k] = mixq(a.q[k], b.q[k], t); r.hip = mix(a.hip, b.hip, t); r.spin = mix(a.spin, b.spin, t); r.flip = mix(a.flip, b.flip, t); r.roll = mix(a.roll, b.roll, t); r.free = mix(a.free, b.free, t); return r; }
 // blend only the upper body of b onto a
 inline QPose upper(const QPose& a, const QPose& b, float t, float spine = 1) { QPose r = a; for (int k : {CHEST, LA, LF, LH, RA, RF, RH}) r.q[k] = mixq(a.q[k], b.q[k], k == CHEST ? t * spine : t); return r; }
 
@@ -80,7 +80,7 @@ struct Rig {
       auto basis = [&](V3 dir, V3 at) { Xf r; r.y = dir * -1; r.x = norm(cross(r.y, pole * -1)); if (dot(r.x, rotv(g[CHEST], {1, 0, 0})) < 0) r.x = r.x * -1; r.z = cross(r.x, r.y); r.t = at; return r; };
       g[LA] = basis(norm(E - A), A); g[LF] = basis(norm(T - E), E); g[LH] = g[LF]; g[LH].t = apply(g[LF], B[LH] - B[LF]); }
     float lo = 9; for (int b : {LFT, RFT}) for (float z : {-.06f, .16f}) lo = std::min(lo, apply(g[b], {0, -.085f, z}).y); low = lo;
-    float piv = ground && fabsf(P.flip) > 1 ? mix(.95f, .16f, clampf(fabsf(P.flip) / 85, 0, 1)) : .95f; Xf R = root * scaleX(scale) * trans({0, piv, 0}) * euler(0, P.spin, 0) * euler(0, 0, P.roll) * euler(P.flip, 0, 0) * trans({0, -.95f, 0}) * trans({P.hip.x, P.hip.y - (ground ? lo : 0.f), P.hip.z});
+    float piv = ground && fabsf(P.flip) > 1 ? mix(.95f, .16f, clampf(fabsf(P.flip) / 85, 0, 1)) : .95f; Xf R = root * scaleX(scale) * trans({0, piv, 0}) * euler(0, P.spin, 0) * euler(0, 0, P.roll) * euler(P.flip, 0, 0) * trans({0, -.95f, 0}) * trans({P.hip.x, P.hip.y - (ground ? lo * (1 - P.free) : 0.f), P.hip.z});
     for (int b = 0; b < NB; b++) w[b] = R * g[b];
   }
   void finish(const V3* B, const V3 (*J)[4], float sc, float dt, float floorY, V3 wind) { for (int b = 0; b < NB; b++) { put(skin + b * 12, w[b] * trans(B[b] * -1)); put(wskin + b * 12, w[b] * trans(BIND[b] * -1 + V3{0, B != BIND && (b == LH || b == RH) ? -.020f : 0, 0})); } cloth.step(w, B, J, sc, dt, floorY, wind); cloth.skin(w, B, J, skin + NB * 12); }

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Counters: when a Warden flashes blue, F (or the blue shield on a phone) blocks the blow and answers it in one captured motion. Works with every weapon and against several attackers at once
+- Free-flowing fights: strikes carry you to the Warden you push towards, with a flying kick across a gap. Moving from one Warden to the next builds Momentum
+- Evades: Shift dashes, a second Shift rolls or flips by direction, Shift with Space is an aerial, Shift in the air is a twist, and standing still before a shot leans under it. The distance travelled is the performer's own
+- A heavier hero: slower to start, turn and stop, with a skid out of a sprint, leaning into turns and landings that sink
+- Moves blend by carrying the body's own speed, which removes about nine tenths of the sudden jerks
+- Wardens hit a little harder and attack in slightly larger groups. Fixed the finisher marker stretching across the arena
 - Punches, kicks and stances are motion-captured from real fighters. Weapon moves carry captured hips, legs and torso. Several moves alternate between two versions
 - An aiming cursor in the middle of the screen. It frames the Warden you will strike, turns red over the head, widens with recoil and marks hits and kills. Pistols, bow and thrown axes go exactly where it points, and head shots do more damage
 - Bodies keep the speed of their limbs when knocked down, brace for a moment before going limp, and bowl over other Wardens they are thrown into
