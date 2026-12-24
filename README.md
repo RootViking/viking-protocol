@@ -12,9 +12,10 @@ Open `dist/index.html` (Version 1) in a current version of Chrome, Edge, Firefox
 |---|---|
 | WASD, mouse | Move, look |
 | Left click | Light strikes, chain them |
-| Right click or F | Heavy strike or launcher, dive slam in the air |
+| Right click | Heavy strike or launcher, dive slam in the air |
+| F | Counter, when a Warden flashes blue |
 | Space | Jump, twice for a double jump |
-| Shift | Dash. Hold to sprint. A late dash slows time |
+| Shift | Dash. Twice to roll or flip, with Space for an aerial. Hold to sprint. A late dash slows time |
 | Dash or jump at a wall | Run along it, then strike to launch into a Warden, or jump off |
 | 1 to 6, wheel | Weapons |
 | Q, E, R | Slow time, shockwave, berserk |
