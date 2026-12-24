@@ -4,6 +4,7 @@
 |---|---|---|
 | Physics engine | [Jolt Physics](https://github.com/jrouwe/JoltPhysics), Jorrit Rouwe | MIT |
 | Animation runtime | [ozz-animation](https://github.com/guillaumeblanc/ozz-animation), Guillaume Blanc | MIT |
+| Fighting moves in `assets/mocap.bin` | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), BVH conversion by Bruce Hahne | Free for research and commercial use. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217 |
 | Movement clips in `assets/anim` | [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html), Quaternius, as shipped with ozz-animation | CC0 |
 | Effect runtime | [Effekseer](https://github.com/effekseer/Effekseer), Effekseer Project | MIT |
 | Effects in `assets/fx` | Effekseer samples by NextSoft, Pierre and AndrewFM. Textures repainted for this game by `tools/fx_textures.py` | CC0 |

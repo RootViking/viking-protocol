@@ -71,7 +71,7 @@ struct Cloth { V3 p[8][4], o[8][4]; bool live = false;
 };
 inline void put(float* s, const Xf& m) { s[0] = m.x.x; s[1] = m.y.x; s[2] = m.z.x; s[3] = m.t.x; s[4] = m.x.y; s[5] = m.y.y; s[6] = m.z.y; s[7] = m.t.y; s[8] = m.x.z; s[9] = m.y.z; s[10] = m.z.z; s[11] = m.t.z; }
 struct Rig {
-  Xf w[NB]; float skin[NS * 12], wskin[NB * 12]; float low = 0, grip = -.40f; Cloth cloth;
+  Xf w[NB]; V3 pv[NB] = {}; /* pv: how fast each joint is moving */ float skin[NS * 12], wskin[NB * 12]; float low = 0, grip = -.40f; Cloth cloth;
   void solve(const QPose& P, const Xf& root, float scale, bool ground, bool twoHand, const V3* B) {
     Xf g[NB]; for (int b = 0; b < NB; b++) { Xf l = b == TAIL ? Xf() : qx(P.q[b]); l.t = PAR[b] < 0 ? B[b] : B[b] - B[PAR[b]]; g[b] = PAR[b] < 0 ? l : g[PAR[b]] * l; }
     if (twoHand) { // two-bone IK puts the left hand on the shaft

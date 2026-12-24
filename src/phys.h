@@ -18,6 +18,7 @@
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Constraints/SwingTwistConstraint.h>
 #include <Jolt/Physics/Character/CharacterVirtual.h>
+#include <Jolt/Physics/Constraints/SwingTwistConstraint.h>
 #include <memory>
 namespace phys {
 using namespace JPH;
@@ -65,11 +66,14 @@ struct Mover { Ref<CharacterVirtual> c; float r = 0, h = 0; V3 wall; bool hasWal
 // ---- ragdolls ----
 static const int RB[11] = {HIPS, CHEST, HEAD, LA, LF, RA, RF, LT, LS, RT, RS}, RP[11] = {-1, 0, 1, 1, 3, 1, 5, 0, 7, 0, 9};
 struct Ragdoll { BodyID id[11]; Ref<Constraint> con[11]; Vec3 off[11]; bool on = false; float t = 0;
-  void start(const Xf* w, float sc, V3 v, V3 hit) {
-    stop(); on = true; t = 0; static const float LEN[11] = {.16f, .30f, .20f, .27f, .28f, .27f, .28f, .43f, .42f, .43f, .42f}, RAD[11] = {.13f, .16f, .10f, .055f, .05f, .055f, .05f, .085f, .065f, .085f, .065f}, MS[11] = {14, 22, 6, 4, 3, 4, 3, 9, 6, 9, 6};
-    for (int k = 0; k < 11; k++) { bool up = k < 3; float L = LEN[k] * sc, R = RAD[k] * sc; off[k] = Vec3(0, up ? (k == 0 ? 0 : L * .42f) : -L * .5f, 0); Quat q = JQ(w[RB[k]]); BodyCreationSettings b(new CapsuleShape(std::max(L * .5f - R, .02f), R), J(w[RB[k]].t) + q * off[k], q, EMotionType::Dynamic, L_RAG); b.mOverrideMassProperties = EOverrideMassProperties::CalculateInertia; b.mMassPropertiesOverride.mMass = MS[k]; b.mFriction = .7f; b.mAngularDamping = .5f; b.mLinearDamping = .08f; b.mMotionQuality = EMotionQuality::LinearCast; b.mLinearVelocity = J(v + (k < 3 ? hit * .35f : V3{})); b.mAngularVelocity = J(cross({0, 1, 0}, hit) * .45f); id[k] = bi().CreateAndAddBody(b, EActivation::Activate); }
+  // Limbs keep the speed they had, the blow lands on one part of the body, and for a moment the muscles still fight for a guarding pose
+  void tense(const Quat* rel) { for (int k = 1; k < 11; k++) if (con[k]) { auto* c = static_cast<SwingTwistConstraint*>(con[k].GetPtr()); c->SetTargetOrientationBS(rel[k]); c->SetSwingMotorState(EMotorState::Position); c->SetTwistMotorState(EMotorState::Position); } tired = false; }
+  bool tired = true; void tick(float dt, bool dead) { t += dt; if (!on || tired) return; float k = clampf(1 - t / (dead ? .45f : 1.3f), 0, 1); for (int q = 1; q < 11; q++) if (con[q]) { auto* c = static_cast<SwingTwistConstraint*>(con[q].GetPtr()); float N = (q < 3 ? 190.f : 75.f) * k * k; c->GetSwingMotorSettings().SetTorqueLimit(N); c->GetTwistMotorSettings().SetTorqueLimit(N); if (k <= 0) { c->SetSwingMotorState(EMotorState::Off); c->SetTwistMotorState(EMotorState::Off); } } if (k <= 0) tired = true; }
+  void start(const Xf* w, float sc, V3 v, V3 hit, const V3* pv = nullptr, int at = 1) {
+    stop(); on = true; t = 0; tired = true; static const float LEN[11] = {.16f, .30f, .20f, .27f, .28f, .27f, .28f, .43f, .42f, .43f, .42f}, RAD[11] = {.13f, .16f, .10f, .055f, .05f, .055f, .05f, .085f, .065f, .085f, .065f}, MS[11] = {14, 22, 6, 4, 3, 4, 3, 9, 6, 9, 6};
+    for (int k = 0; k < 11; k++) { bool up = k < 3; float L = LEN[k] * sc, R = RAD[k] * sc; off[k] = Vec3(0, up ? (k == 0 ? 0 : L * .42f) : -L * .5f, 0); Quat q = JQ(w[RB[k]]); BodyCreationSettings b(new CapsuleShape(std::max(L * .5f - R, .02f), R), J(w[RB[k]].t) + q * off[k], q, EMotionType::Dynamic, L_RAG); b.mOverrideMassProperties = EOverrideMassProperties::CalculateInertia; b.mMassPropertiesOverride.mMass = MS[k]; b.mFriction = .7f; b.mAngularDamping = .5f; b.mLinearDamping = .08f; b.mMotionQuality = EMotionQuality::LinearCast; V3 own = pv ? pv[RB[k]] * .55f : V3{}; float share = k == at ? .85f : k < 3 ? .32f : k < 7 ? .15f : -.12f; b.mLinearVelocity = J(v + own + hit * share); b.mAngularVelocity = J(cross({0, 1, 0}, hit) * (at == 2 ? .55f : at == 1 ? .38f : .15f)); id[k] = bi().CreateAndAddBody(b, EActivation::Activate); }
     for (int k = 1; k < 11; k++) { SwingTwistConstraintSettings s; s.mSpace = EConstraintSpace::WorldSpace; s.mPosition1 = s.mPosition2 = J(w[RB[k]].t); Quat q = JQ(w[RB[k]]); Vec3 tw = q * (k < 3 ? Vec3::sAxisY() : -Vec3::sAxisY()), pl = q * Vec3::sAxisX(); Quat pq = JQ(w[RB[RP[k]]]); Vec3 tw1 = pq * (k < 3 ? Vec3::sAxisY() : -Vec3::sAxisY()), pl1 = pq * Vec3::sAxisX(); bool hinge = k == 4 || k == 6 || k == 8 || k == 10;
-      s.mTwistAxis1 = tw1; s.mPlaneAxis1 = pl1; s.mTwistAxis2 = tw; s.mPlaneAxis2 = pl; s.mNormalHalfConeAngle = DegreesToRadians(hinge ? 75.f : k < 3 ? 32.f : 82.f); s.mPlaneHalfConeAngle = DegreesToRadians(hinge ? 12.f : k < 3 ? 26.f : 70.f); s.mTwistMinAngle = DegreesToRadians(-25); s.mTwistMaxAngle = DegreesToRadians(25);
+      s.mTwistAxis1 = tw1; s.mPlaneAxis1 = pl1; s.mTwistAxis2 = tw; s.mPlaneAxis2 = pl; s.mNormalHalfConeAngle = DegreesToRadians(hinge ? 75.f : k < 3 ? 32.f : 82.f); s.mPlaneHalfConeAngle = DegreesToRadians(hinge ? 12.f : k < 3 ? 26.f : 70.f); s.mTwistMinAngle = DegreesToRadians(-25); s.mTwistMaxAngle = DegreesToRadians(25); s.mSwingMotorSettings = s.mTwistMotorSettings = MotorSettings(k < 3 ? 5.f : 3.5f, .9f, 1e6f, k < 3 ? 190.f : 75.f);
       BodyID pr[2] = {id[RP[k]], id[k]}; con[k] = bi().CreateConstraint(&s, pr[0], pr[1]); sys->AddConstraint(con[k]); }
   }
   void stop() { if (!on) return; for (int k = 1; k < 11; k++) if (con[k]) { sys->RemoveConstraint(con[k]); con[k] = nullptr; } for (auto& i : id) { bi().RemoveBody(i); bi().DestroyBody(i); } on = false; }

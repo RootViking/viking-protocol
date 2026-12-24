@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Punches, kicks and stances are motion-captured from real fighters. Weapon moves carry captured hips, legs and torso. Several moves alternate between two versions
+- An aiming cursor in the middle of the screen. It frames the Warden you will strike, turns red over the head, widens with recoil and marks hits and kills. Pistols, bow and thrown axes go exactly where it points, and head shots do more damage
+- Bodies keep the speed of their limbs when knocked down, brace for a moment before going limp, and bowl over other Wardens they are thrown into
+- Wardens again circle behind a player who stands still and steer around walls. A misplaced comment had switched this off
 - Every arena is captured from inside, and metal, leather, wet stone and glass reflect it, on phones as well
 - Night sky: a snow-covered range rendered in Blender, moonlit clouds, a moon and stars. Each arena has its own light, fog and colour grade
 - Set dressing sculpted in Blender: carved wall friezes, fallen columns, rock heaps, abandoned swords and helms, candles and ivy, all with re-baked light
