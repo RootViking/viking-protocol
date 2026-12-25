@@ -43,15 +43,16 @@ def clip(s,f,limb,a,b,mirror=False,yaw=None):
     for t in range(1,n):sg=np.sign((q[t]*q[t-1]).sum(-1));sg[sg==0]=1;q[t]*=sg[:,None]
     return q,p,a,y
 def loop(s,near,limb,L0=70,L1=150,mirror=False,rng=None):
-    W,hip,Q=retarget(s,mirror);qw=W.reshape(len(W),-1);v=G(np.abs(np.gradient(qw,axis=0)).sum(1),6);best=(1e9,0,0);r=rng or(0,len(W)-L1-1)
+    W,hip,Q=retarget(s,mirror);qw=W.reshape(len(W),-1);v=G(np.abs(np.gradient(qw,axis=0)).sum(1),6);best=(1e9,0,0);reach=np.maximum(*[np.linalg.norm(Q[h]-Q['C'],axis=1) for h in('LH','RH')]);hv=np.maximum(*[np.linalg.norm(np.gradient(G(Q[h]-hip,1.2,axis=0),axis=0),axis=1)*60 for h in('LH','RH')]);r=rng or(0,len(W)-L1-1)
     for i in range(r[0],min(r[1],len(W)-L1-1),3):
         for n in range(L0,L1,4):
+            if reach[i:i+n+15].max()>.52 or hv[i:i+n+15].max()>1.9:continue # a stance must never contain a punch
             c=np.abs(qw[i]-qw[i+n]).sum()+.012*v[i:i+n].max()*n**.0*60
             if c<best[0]:best=(c,i,n)
     _,i,n=best;q,p,_,y=clip(s,near,limb,0,1,mirror);q,p,_,_=clip(s,i,limb,0,n+14,mirror,yaw=y);x=14 # cross-fade the seam
     for t in range(x):
         k=t/x;k=k*k*(3-2*k);a=q[n+t];b=q[t];sg=np.sign((a*b).sum(-1));m=a*sg[:,None]*(1-k)+b*k;q[t]=m/np.linalg.norm(m,axis=-1,keepdims=True);p[t]=p[n+t]*(1-k)+p[t]*k
-    print('loop',s,i,n,round(best[0],2));return q[:n],p[:n]*.6,0,0
+    print('loop',s,i,n,round(best[0],2),'reach %.2f hand speed %.1f'%(reach[i:i+n+15].max(),hv[i:i+n+15].max()));return q[:n],p[:n]*.6,0,0
 BIND=np.array([[0,1.,0],[0,1.14,0],[0,1.34,0],[0,1.6,0],[.232,1.51,0],[.232,1.22,0],[.232,.95,0],[-.232,1.51,0],[-.232,1.22,0],[-.232,.95,0],[.1,.97,0],[.1,.53,0],[.1,.09,0],[-.1,.97,0],[-.1,.53,0],[-.1,.09,0]])
 RAD=np.array([.13,.12,.13,.12,.09,.05,.06,.09,.05,.06,.10,.07,.075,.10,.07,.075])
 def acro(s,f,a,b,face,mirror=False):
@@ -73,10 +74,10 @@ def acro(s,f,a,b,face,mirror=False):
 C=[('JAB','14_01',497,'LH',12,22),('CROSS','13_17',119,'RH',13,24),('HOOK','14_02',2232,'RH',15,26,True),('ROUND','135_07',58,'RF',19,32),('BUTTERFLY','88_06',37,'LF',24,30),('UPPER','13_17',659,'RH',26,30),('CRESCENT','90_07',349,'LF',30,34),('FLYSIDE','75_16',120,'RF',18,26),
 ('SIDE','135_11',303,'RF',19,30),('FRONT','135_04',187,'RF',19,28),('JAB2','143_23',114,'LH',12,18),('CROSS2','17_10',827,'RH',13,24),('OVERHAND','14_01',1425,'RH',18,24),
 ('SWING','124_07',508,'RH',30,34),('SWINGB','124_07',168,'RH',30,34,True),('HEAVE','17_10',1085,'RH',26,30),('HEAVEB','17_10',1085,'RH',26,30,True),('LUNGE','135_09',152,'RH',30,34),('SLASH','14_03',1788,'RH',18,26),('SLASHB','14_03',1788,'RH',18,26,True)]
-D=[('CNT1','135_02',1500,'RH',40,24),('CNT2','135_02',521,'RH',34,24),('PARRY','144_26',358,'RH',14,18),('PARRYL','144_26',358,'RH',14,18,True)]
+D=[]
 E=[('ROLL','127_23',45,22,46,0),('DASH','127_37',127,26,20,0),('BACKFLIP','88_01',35,19,22,1),('SIDEL','90_08',106,18,22,1),('SIDER','90_08',106,18,22,1,True),('AERIAL','88_07',28,14,22,0),('STOP','127_05',62,18,30,0)]
 if __name__=='__main__':
-    out=[clip(*c[1:6],mirror=len(c)>6) for c in C];out.append(loop('14_01',497,'LH'));out.append(loop('13_17',119,'RH'));out+=[clip(*c[1:6],mirror=len(c)>6) for c in D]+[acro(*c[1:]) for c in E]
+    out=[clip(*c[1:6],mirror=len(c)>6) for c in C];out.append(loop('13_17',119,'RH',60,130));out.append(loop('13_17',119,'RH'));out+=[clip(*c[1:6],mirror=len(c)>6) for c in D]+[acro(*c[1:]) for c in E]
     with open(sys.argv[1],'wb') as f:
         f.write(struct.pack('<I',len(out)))
         for q,p,a,_ in out:f.write(struct.pack('<II',len(q),a));f.write(np.concatenate([np.round(np.clip(q,-1,1)*32767),np.zeros((len(q),0,4))],1).astype('<i2').tobytes());f.write((p*10000).round().astype('<i2').tobytes())

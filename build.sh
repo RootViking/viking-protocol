@@ -18,7 +18,7 @@ open(sys.argv[2],'a').write('globalThis.VP_SKIN=['+','.join('"'+base64.b64encode
 PY
 python3 -I - assets dist/light.js <<'PY'
 import base64,sys,os
-f=[f'{sys.argv[1]}/lm{a}.bin' for a in range(4)]
+f=[f'{sys.argv[1]}/lm{a}.bin' for a in range(1)]
 open(sys.argv[2],'w').write('globalThis.VP_LM=['+','.join('"'+(base64.b64encode(open(p,'rb').read()).decode() if os.path.exists(p) else '')+'"' for p in f)+'];')
 PY
 python3 -I - web/tex dist/sky.js <<'PY'

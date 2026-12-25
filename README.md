@@ -12,8 +12,8 @@ Open `dist/index.html` (Version 1) in a current version of Chrome, Edge, Firefox
 |---|---|
 | WASD, mouse | Move, look |
 | Left click | Light strikes, chain them |
-| Right click | Heavy strike or launcher, dive slam in the air |
-| F | Counter, when a Warden flashes blue |
+| Right click or F | Heavy strike or launcher, dive slam in the air |
+| Pistols | Hold right click to aim, T reloads, F fires a spinning volley |
 | Space | Jump, twice for a double jump |
 | Shift | Dash. Twice to roll or flip, with Space for an aerial. Hold to sprint. A late dash slows time |
 | Dash or jump at a wall | Run along it, then strike to launch into a Warden, or jump off |
@@ -51,7 +51,7 @@ The hero asset `assets/hero.bin` is private and not included, so the build stops
 - `src/phys.h`: Jolt level collision, characters, ragdolls, props
 - `src/rig.h`: ozz motion, pose blending, cloth and skinning
 - `src/fxk.h`: Effekseer effects
-- `src/level.h`: the four arenas
+- `src/level.h`: the arena
 - `src/warden.h`, `src/sculpt.h`, `src/models.h`: enemies and weapons
 - `src/anim.h`: poses and every strike in one table
 - `src/render.h`, `src/shaders.h`: lighting, shadows, reflections, bloom

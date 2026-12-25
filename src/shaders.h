@@ -21,10 +21,10 @@ void main(){
 static const char* FS_DEPTH = HDR "void main(){}";
 static const char* FS_MESH = HDR R"(
 in vec3 W,O; centroid in vec3 N,LM; centroid in vec4 C; in float Fw; flat in int M,K; layout(location=0) out vec4 o;
-uniform vec3 uCam,uSun,uRim,uGlow,uFog,uAmb,uLin; uniform mat4 uSVP; uniform sampler2DShadow uShadow; uniform sampler2D uRefl,uFace,uLm; uniform float uLmOn; uniform mediump sampler2DArray uTex,uSkin; uniform int uBk; uniform float uTexOn,uSkinOn,uLite; uniform vec3 uTint,uTintM,uEye; uniform float uNear; uniform vec4 uFu,uFv;
+uniform vec3 uCam,uSun,uRim,uGlow,uFog,uAmb,uLin; uniform mat4 uSVP; uniform sampler2DShadow uShadow,uShadowF; uniform mat4 uSVF; uniform sampler2D uRefl,uFace,uLm; uniform float uLmOn; uniform mediump sampler2DArray uTex,uSkin; uniform int uBk; uniform float uTexOn,uSkinOn,uLite; uniform vec3 uTint,uTintM,uEye; uniform float uNear; uniform vec4 uFu,uFv;
 uniform vec2 uRes; uniform float uT,uReflOn,uAsm,uSlow,uBurn; uniform int uPass,uDyn; uniform vec4 uL[8]; uniform vec3 uLC[8]; uniform vec4 uWave; uniform mediump samplerCube uEnv; uniform float uEnvOn; uniform vec3 uKey,uEnvP;
 // the arena captured from inside, blurred by roughness; rays are bent so that walls line up with where they really stand
-vec3 envAt(vec3 r,float l){ vec3 a=(vec3(40.,r.y>0.?30.:0.,52.5)*sign(r)-W)/(abs(r)+1e-4)*sign(r); if(abs(W.x)<40.&&abs(W.z)<52.5&&W.y>-1.) r=W+r*max(min(a.x,min(a.y,a.z)),1.5)-uEnvP; return textureLod(uEnv,r,l).rgb; }
+vec3 envAt(vec3 r,float l){ vec3 a=(vec3(60.,r.y>0.?30.:0.,75.)*sign(r)-W)/(abs(r)+1e-4)*sign(r); if(abs(W.x)<60.&&abs(W.z)<75.&&W.y>-1.) r=W+r*max(min(a.x,min(a.y,a.z)),1.5)-uEnvP; return textureLod(uEnv,r,l).rgb; }
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float n3(vec3 p){return (vn(p.xy+p.z*.37)+vn(p.yz+p.x*.41)+vn(p.zx+p.y*.43))/3.;}
@@ -32,9 +32,10 @@ float n3(vec3 p){return (vn(p.xy+p.z*.37)+vn(p.yz+p.x*.41)+vn(p.zx+p.y*.43))/3.;
 vec2 mat3x(float L,vec3 q,inout vec3 n,vec3 an,float sc,float k){ vec3 w=pow(an,vec3(uLite>.5?48.:7.)); w/=w.x+w.y+w.z; vec3 dx=dFdx(q)*sc,dy=dFdy(q)*sc; q*=sc; vec2 r=vec2(0); vec3 g=vec3(0); vec4 t;
   if(w.x>.03){t=textureGrad(uTex,vec3(q.zy,L),dx.zy,dy.zy); r+=t.xw*w.x; g+=vec3(0,t.z-.5,t.y-.5)*w.x;} if(w.y>.03){t=textureGrad(uTex,vec3(q.xz,L),dx.xz,dy.xz); r+=t.xw*w.y; g+=vec3(t.y-.5,0,t.z-.5)*w.y;} if(w.z>.03){t=textureGrad(uTex,vec3(q.xy,L),dx.xy,dy.xy); r+=t.xw*w.z; g+=vec3(t.y-.5,t.z-.5,0)*w.z;}
   g-=n*dot(g,n); n=normalize(n-g*k); return r;}
+float farShadow(vec3 n){ vec4 s=uSVF*vec4(W+n*.16,1); vec3 q=s.xyz*.5+.5; if(any(greaterThan(abs(q-.5),vec3(.499)))) return 1.; float k=0.; for(int i=0;i<4;i++) k+=texture(uShadowF,vec3(q.xy+(vec2(i&1,i>>1)-.5)*.0007,q.z-.0012)); return k*.25; } // the whole arena, once: long views keep their shadows
 float shadow(vec3 n){
-  vec4 s=uSVP*vec4(W+n*.035,1); vec3 q=s.xyz*.5+.5; if(any(greaterThan(abs(q-.5),vec3(.495)))) return 1.;
-  float k=0.,a=h21(gl_FragCoord.xy)*6.28; mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a)); int nk=uLite>.5?4:6; for(int i=0;i<6;i++){if(i>=nk)break;float t=float(i)*2.4; k+=texture(uShadow,vec3(q.xy+r*vec2(cos(t),sin(t))*(.0003+.00026*float(i)),q.z-.0011));} return k/float(nk);
+  vec4 s=uSVP*vec4(W+n*.035,1); vec3 q=s.xyz*.5+.5; float ed=smoothstep(.43,.49,max(abs(q.x-.5),abs(q.y-.5))); if(ed>=1.||abs(q.z-.5)>.495) return farShadow(n);
+  float k=0.,a=h21(gl_FragCoord.xy)*6.28; mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a)); int nk=uLite>.5?4:6; for(int i=0;i<6;i++){if(i>=nk)break;float t=float(i)*2.4; k+=texture(uShadow,vec3(q.xy+r*vec2(cos(t),sin(t))*(.0003+.00026*float(i)),q.z-.0011));} k/=float(nk); return ed>0.?mix(k,farShadow(n),ed):k;
 }
 #define SKINFACE 11
 void main(){
@@ -61,7 +62,7 @@ void main(){
     float r=length(p),a=atan(p.y,p.x); for(int q=0;q<2;q++){ float R0=q==0?7.2:17.5,A=q==0?.66:.52,F=q==0?9.:22.,w=q==0?.19:.15; if(abs(r-R0)>A+w+.7) continue; float s=sin(F*a),cs=cos(F*a),sl=sqrt(1.+pow(A*F*cs/max(r,.1),2.)),d1=abs(r-R0-A*s)/sl,d2=abs(r-R0+A*s)/sl,aa=.012+cd*.0012; float e1=smoothstep(aa*2.,0.,abs(d1-w)-.018),e2=smoothstep(aa*2.,0.,abs(d2-w)-.018); if(cs>0.) e2*=smoothstep(w-.02,w+.03,d1); else e1*=smoothstep(w-.02,w+.03,d2); kn=max(kn,max(e1,e2)); kn=max(kn,smoothstep(aa*2.,0.,abs(abs(r-R0)-A-.55)-.02)); } kn*=(1.-seam)*smoothstep(.25,.6,vn(p*1.1+20.)+.25); alb=mix(alb,vec3(.42,.27,.10),kn*.85); met=kn*.8; R=mix(.52+.4*fine,.34,kn); float wet=smoothstep(.52,.75,vn(p*.16+11.)); R=mix(R,.12,wet*(1.-seam)); F0=mix(.04,.05,wet); alb*=1.-.45*wet; n=normalize(n+vec3(vn(p*11.)-.5,0.,vn(p*11.+5.)-.5)*.10*(1.-wet)*near); nl=dot(n,uSun); nv=clamp(dot(n,v),.001,1.); }
   float wrap=m==1?.22:m==10||m==7?.30:m==0?.08:0.; float dl=clamp((nl+wrap)/(1.+wrap),0.,1.)*sh; vec3 sun=uKey;
   vec3 amb=uAmb*mix(.30,1.05,n.y*.5+.5); bool baked=false;
-  if(uLmOn>.5){ vec3 fl=texture(uLm,W.xz/vec2(80.,105.)+.5).rgb; fl*=fl*2.; baked=uDyn==0&&K==2; if(baked){ vec3 g0=normalize(N); amb=(m==5?fl:LM*LM*2.)*clamp(1.+.55*(n.y-g0.y)+.45*(nl-dot(g0,uSun)),.35,1.8); } else amb=mix(amb,fl*mix(.45,1.05,n.y*.5+.5),.60*exp(-max(W.y-2.,0.)*.12)); }
+  if(uLmOn>.5){ vec3 fl=texture(uLm,W.xz/vec2(120.,150.)+.5).rgb; fl*=fl*2.; baked=uDyn==0&&K==2; if(baked){ vec3 g0=normalize(N); amb=(m==5?fl:LM*LM*2.)*clamp(1.+.55*(n.y-g0.y)+.45*(nl-dot(g0,uSun)),.35,1.8); } else amb=mix(amb,fl*mix(.45,1.05,n.y*.5+.5),.60*exp(-max(W.y-2.,0.)*.12)); }
   if(uEnvOn>.5&&!baked&&uPass!=1) amb=mix(amb,envAt(n,5.)*1.15,.55);
   amb=max(amb,uAmb*.27); vec3 dif=amb+sun*dl; vec3 spc=vec3(0); vec3 f0=mix(vec3(F0),alb,met); float a2=R*R*R*R;
   { vec3 h=normalize(uSun+v); float nh=max(dot(n,h),0.),d=nh*nh*(a2-1.)+1.; spc+=sun*sh*max(nl,0.)*min(a2/(3.14*d*d),6.)*.25; }
@@ -79,7 +80,7 @@ void main(){
   if(m==5){ vec2 uv=gl_FragCoord.xy/uRes; float wet=smoothstep(.52,.75,vn(W.xz*.16+11.)); if(uReflOn>.5){ vec2 q=uv+(vec2(vn(W.xz*6.),vn(W.xz*6.+9.))-.5)*mix(.030,.006,wet); float b=mix(.006,.0012,wet); vec3 rf=(texture(uRefl,q).rgb*2.+texture(uRefl,q+vec2(b,b)).rgb+texture(uRefl,q-vec2(b,b)).rgb+texture(uRefl,q+vec2(b,-b)).rgb+texture(uRefl,q+vec2(-b,b)).rgb)/6.; c+=rf*mix(.035,.30,wet)*(.35+.65*pow(1.-nv,3.))+rf*kn*.12; }
     vec2 p=W.xz; float dw=length(p-uWave.xy)-uWave.z; spc=min(spc,vec3(.9)); em+=vec3(.55,.75,.62)*uWave.w*exp(-dw*dw*4.)*.55; float bf=smoothstep(.09,0.,abs(uAsm-1.4-length(p)*.045)); em+=vec3(.55,.36,.15)*bf*bf*(.25+kn)*step(uAsm,6.); }
   if(m==7) c=min(c,alb*3.2+.012); if(m==8) c=mix(vec3(.004,.009,.008),vec3(.020,.034,.031),smoothstep(1.700,1.790,O.y)); if(!room){ if(back&&M!=3) c=min(c*.35,vec3(.014,.015,.017)); else { c+=uRim*pow(1.-nv,3.)*(m==8?0.:m==7?.05:m==0?.10:.20); float bk=clamp(dot(n,uSun)*.6+.45,0.,1.)*clamp(.35-dot(v,uSun)*.9,0.,1.); if(K<2||uDyn==1) c+=uKey*pow(1.-nv,3.5)*bk*(m==8?0.:m==0?.16:m==7?.12:.30)*mix(.45,1.,sh); } float pk=max(c.r,max(c.g,c.b)),lim=m==2?.95:m==1?.80:m==8?.10:.55; if(pk>lim) c*=(lim+(pk-lim)/(1.+(pk-lim)*6.))/pk; } c+=em; // no highlight on a body can blow out to white
-  float ht=clamp(W.y/40.,0.,1.),sg=max(dot(-v,uSun),0.); vec3 fog=uFog*mix(1.,1.9,ht)+uKey*(.045*pow(sg,5.)+.012*sg); float den=1.-exp(-pow(cd*.0098,1.6)); den=max(den,1.-exp(-smoothstep(9.,70.,cd)*.55*exp(-max(W.y,0.)*.45))); den=max(den,smoothstep(-1.5,-13.,W.y)*.97); c=mix(c,W.y<-1.5?uFog*.35:fog,den*.94);
+  float ht=clamp(W.y/40.,0.,1.),sg=max(dot(-v,uSun),0.); vec3 fog=uFog*mix(1.,1.9,ht)+uKey*(.045*pow(sg,5.)+.012*sg); float den=1.-exp(-pow(cd*.0074,1.6)); den=max(den,1.-exp(-smoothstep(9.,70.,cd)*.55*exp(-max(W.y,0.)*.45))); den=max(den,smoothstep(-1.5,-13.,W.y)*.97); c=mix(c,W.y<-1.5?uFog*.35:fog,den*.94);
   if(any(isnan(c))||any(isinf(c))) c=uFog; // an invalid pixel must never reach the bloom
   o=vec4(clamp(c,0.,24.),1);
 })";

@@ -2,7 +2,7 @@
 #pragma once
 #include "rig.h"
 namespace mc {
-enum Id { JAB, CROSS, HOOK, ROUND, BUTTERFLY, UPPER, CRESCENT, FLYSIDE, SIDE, FRONT, JAB2, CROSS2, OVERHAND, SWING, SWINGB, HEAVE, HEAVEB, LUNGE, SLASH, SLASHB, GUARD, GUARD2, CNT1, CNT2, PARRY, PARRYL, ROLL, DASH, BACKFLIP, SIDEL, SIDER, AERIAL, STOP, N };
+enum Id { JAB, CROSS, HOOK, ROUND, BUTTERFLY, UPPER, CRESCENT, FLYSIDE, SIDE, FRONT, JAB2, CROSS2, OVERHAND, SWING, SWINGB, HEAVE, HEAVEB, LUNGE, SLASH, SLASHB, GUARD, GUARD2, ROLL, DASH, BACKFLIP, SIDEL, SIDER, AERIAL, STOP, N };
 struct Take { int n = 0, hit = 0; std::vector<Qt> q; std::vector<V3> p; }; inline Take T_[N]; inline bool ok = false;
 inline void init() {
   FILE* f = fopen("/mocap.bin", "rb"); uint32_t c = 0; if (!f || fread(&c, 4, 1, f) != 1 || c != N) { printf("motion capture missing\n"); if (f) fclose(f); return; }

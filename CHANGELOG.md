@@ -2,7 +2,13 @@
 
 ## Unreleased
 
-- Counters: when a Warden flashes blue, F (or the blue shield on a phone) blocks the blow and answers it in one captured motion. Works with every weapon and against several attackers at once
+- One arena, the Broken Citadel, more than twice the size of the old ones and mirrored in both directions: two bases under rune gates, flank lanes with catwalks, four towers with lifts, ruins, bridges over fire and the great tree at the centre. The four earlier arenas are gone
+- Things to shoot: casks that burst in chains, weights hung on chains, bells that stun, crates and masonry
+- Gunplay: hold to aim over the shoulder, magazines and reloading, recoil and spread, exact hits on body and head, damage that falls with distance. Shots go to the first thing under the cursor. Bullets can no longer be blocked by a flat-footed rule meant for fists
+- Target range: thirty shields a round with accuracy, gold hits and time
+- Counters removed
+- Fixed the hero throwing a punch while standing still: the captured stance had contained one
+- Shadows now cover the whole arena
 - Free-flowing fights: strikes carry you to the Warden you push towards, with a flying kick across a gap. Moving from one Warden to the next builds Momentum
 - Evades: Shift dashes, a second Shift rolls or flips by direction, Shift with Space is an aerial, Shift in the air is a twist, and standing still before a shot leans under it. The distance travelled is the performer's own
 - A heavier hero: slower to start, turn and stop, with a skid out of a sprint, leaning into turns and landings that sink

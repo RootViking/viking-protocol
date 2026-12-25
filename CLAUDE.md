@@ -9,7 +9,7 @@ The owner does not code. Explain results in plain words, act first, and be direc
 - **Original game.** Moods such as "Path of Neo" and "Arkham Asylum" are references only. Never copy names, characters, costumes, logos or code from other games or films.
 - **Private files.** `assets/hero.bin`, `assets/herobody.bin` and `assets/hero_*.jpg` hold the owner's likeness and are git-ignored. This repository is public: never commit them, a built `dist/` that contains them, or any `.glb`. Run `git restore dist` before committing. The committed `dist/` stays Version 1.
 - **Licences.** Record every third-party file, sound or model in `LICENSES.md` before it ships. It must allow games, web distribution and commercial use. Do not copy AGPL or GPL code into the game.
-- **Keep it hard to mash.** Standing still and clicking must lose. Moving, countering and switching targets must win.
+- **Keep it hard to mash.** Standing still and clicking must lose. Moving, evading and switching targets must win.
 - **Phones matter.** Check every visual change with touch emulation as well as on desktop.
 
 ## Build
@@ -18,7 +18,7 @@ The owner does not code. Explain results in plain words, act first, and be direc
 export LIBS=$HOME/viking-libs
 tools/setup_libs.sh        # once: fetches and compiles Jolt, ozz-animation and Effekseer
 ./build.sh                 # writes dist/
-RAYS=60 tools/lightmap.sh  # after any visible change to src/level.h, about 15 minutes
+RAYS=60 tools/lightmap.sh  # after any visible change to src/level.h, about 6 minutes
 ```
 
 - Publishing limit: 32 MiB per file. The build is split into `game.js`, `light.js`, `sky.js` and `tex.js` for that reason.
@@ -33,7 +33,7 @@ RAYS=60 tools/lightmap.sh  # after any visible change to src/level.h, about 15 m
 | [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | Running, jumping, landing, hit reactions (`src/rig.h`) | MIT |
 | [Effekseer](https://github.com/effekseer/Effekseer) | Lightning, healing and boss effects (`src/fxk.h`) | MIT |
 | [Emscripten](https://github.com/emscripten-core/emscripten) | C++ to WebAssembly | MIT / NCSA |
-| [CMU motion capture, BVH](https://github.com/una-dinosauria/cmu-mocap) | Punches, kicks, counters and evades (`tools/mocap.py`, `src/mocap.h`) | Free for commercial use, credit in `LICENSES.md` |
+| [CMU motion capture, BVH](https://github.com/una-dinosauria/cmu-mocap) | Punches, kicks and evades (`tools/mocap.py`, `src/mocap.h`) | Free for commercial use, credit in `LICENSES.md` |
 | [Blender](https://www.blender.org) as a Python module (`bpy`) | Characters, props, weapons, mountains, texture baking (`tools/blender/`) | GPL tool, output is ours |
 | [Playwright](https://github.com/microsoft/playwright) | Automated playtests and screenshots | Apache-2.0 |
 
@@ -106,5 +106,5 @@ Only the first two and `guizang-game-skill` have been read in detail. For the ot
 2. **Prefer real data to hand-made poses.** Search the motion-capture index before animating by hand.
 3. **Measure.** Compare speed, smoothness and how far a test player gets with the version before.
 4. **Test in the page.** Drive the game with Playwright. `globalThis.VP.M` exposes test hooks: `_g_sim(steps, dt)` runs the game without drawing, `_g_btn`, `_g_move` and `_g_look` play it, `_g_bones` returns the skeleton, `_g_dbg` sets up a situation. All are at the end of `src/game.cpp`.
-5. **Check before publishing.** Desktop, phone, all four arenas, every weapon, finishers and counters. No script errors, in a sandboxed frame.
+5. **Check before publishing.** Desktop, phone, both modes (Wardens and target range), every weapon and finishers. No script errors, in a sandboxed frame.
 6. **Finish.** Update `CHANGELOG.md` and `LICENSES.md`, then commit.
