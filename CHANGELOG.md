@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Standing still is now truly still: feet planted, only breathing, with every weapon
+- Two speed settings, one for looking around and one for aiming, both remembered
+- Pistol arms rise, follow the aim and settle smoothly instead of snapping
 - One arena, the Broken Citadel, more than twice the size of the old ones and mirrored in both directions: two bases under rune gates, flank lanes with catwalks, four towers with lifts, ruins, bridges over fire and the great tree at the centre. The four earlier arenas are gone
 - Things to shoot: casks that burst in chains, weights hung on chains, bells that stun, crates and masonry
 - Gunplay: hold to aim over the shoulder, magazines and reloading, recoil and spread, exact hits on body and head, damage that falls with distance. Shots go to the first thing under the cursor. Bullets can no longer be blocked by a flat-footed rule meant for fists
