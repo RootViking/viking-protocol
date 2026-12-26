@@ -27,3 +27,10 @@ e=lambda n:'"'+base64.b64encode(open(f'{sys.argv[1]}/{n}.jpg','rb').read()).deco
 open(sys.argv[2],'w').write('globalThis.VP_SKY=['+e('range')+','+e('clouds')+'];')
 PY
 if [ -d web/music ]; then mkdir -p dist/music; cp web/music/*.mp3 dist/music/; fi
+python3 -I - assets web/tex dist <<'PY'
+import base64,sys,os
+a,t,d=sys.argv[1:]
+for i,n in enumerate(('ylva','brokk','runa'),1): # the other fighters load only when chosen
+    f=[f'{a}/{n}.bin',f'{t}/{n}_col.jpg',f'{t}/{n}_nrm.jpg']
+    if all(map(os.path.exists,f)):open(f'{d}/f{i}.js','w').write(f'globalThis.VP_F{i}=['+','.join('"'+base64.b64encode(open(p,'rb').read()).decode()+'"' for p in f)+'];')
+PY

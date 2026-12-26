@@ -25,7 +25,8 @@ On phones the game always plays in landscape, with touch controls. Gamepad suppo
 
 ## What is in Patch 1.2
 
-- Four arenas, more than four times the floor area of version 1, with galleries, bridges, stairs and pits
+- Four fighters with their own stats, signature weapon and ability
+- One large mirrored arena with bases, towers, lifts, catwalks, bridges and lava, and a target range
 - Wall-running, wall-climbing and a strike launched off the wall
 - Weapons are found in the arena, wear out and reappear somewhere else
 - Living arenas: breakable columns and walls, crumbling floors, stone slabs that rise between waves, swinging blades, fires that spill, and a crowd that reacts

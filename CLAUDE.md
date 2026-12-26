@@ -100,11 +100,15 @@ The engine-specific skills (Unity, Godot, Unreal, Roblox, Phaser, three.js) do n
 
 Only the first two and `guizang-game-skill` have been read in detail. For the others, read the README and licence before relying on them.
 
+## Fighters
+
+`CAST` in `src/game.cpp` holds each fighter's numbers and `ability()` their signature move. Names and texts are `FT` in `web/index.html`. Models are built by `tools/blender/cast/<name>/<name>.py`, baked with `WHO=<name> python bake.py` there (then `tools/blender/unweb.py` for Brokk), and stored as `assets/<name>.bin` plus `web/tex/<name>_col.jpg` and `_nrm.jpg`. `build.sh` packs each into its own `f1.js` to `f3.js`, loaded only when picked.
+
 ## How to work on it
 
 1. **Look before changing.** Take a picture of the current state and name what is weak.
 2. **Prefer real data to hand-made poses.** Search the motion-capture index before animating by hand.
 3. **Measure.** Compare speed, smoothness and how far a test player gets with the version before.
 4. **Test in the page.** Drive the game with Playwright. `globalThis.VP.M` exposes test hooks: `_g_sim(steps, dt)` runs the game without drawing, `_g_btn`, `_g_move` and `_g_look` play it, `_g_bones` returns the skeleton, `_g_dbg` sets up a situation. All are at the end of `src/game.cpp`.
-5. **Check before publishing.** Desktop, phone, both modes (Wardens and target range), every weapon and finishers. No script errors, in a sandboxed frame.
+5. **Check before publishing.** Desktop, phone, both modes (Wardens and target range), all four fighters, every weapon and finishers. No script errors, in a sandboxed frame.
 6. **Finish.** Update `CHANGELOG.md` and `LICENSES.md`, then commit.

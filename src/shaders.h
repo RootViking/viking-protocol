@@ -21,7 +21,7 @@ void main(){
 static const char* FS_DEPTH = HDR "void main(){}";
 static const char* FS_MESH = HDR R"(
 in vec3 W,O; centroid in vec3 N,LM; centroid in vec4 C; in float Fw; flat in int M,K; layout(location=0) out vec4 o;
-uniform vec3 uCam,uSun,uRim,uGlow,uFog,uAmb,uLin; uniform mat4 uSVP; uniform sampler2DShadow uShadow,uShadowF; uniform mat4 uSVF; uniform sampler2D uRefl,uFace,uLm; uniform float uLmOn; uniform mediump sampler2DArray uTex,uSkin; uniform int uBk; uniform float uTexOn,uSkinOn,uLite; uniform vec3 uTint,uTintM,uEye; uniform float uNear; uniform vec4 uFu,uFv;
+uniform vec3 uCam,uSun,uRim,uGlow,uFog,uAmb,uLin; uniform mat4 uSVP; uniform sampler2DShadow uShadow,uShadowF; uniform mat4 uSVF; uniform sampler2D uRefl,uFace,uLm; uniform float uLmOn; uniform mediump sampler2DArray uTex,uSkin; uniform int uBk; uniform float uTexOn,uSkinOn,uLite; uniform vec3 uTint,uTintM,uEye; uniform float uNear; uniform vec3 uMark; uniform vec4 uFu,uFv;
 uniform vec2 uRes; uniform float uT,uReflOn,uAsm,uSlow,uBurn; uniform int uPass,uDyn; uniform vec4 uL[8]; uniform vec3 uLC[8]; uniform vec4 uWave; uniform mediump samplerCube uEnv; uniform float uEnvOn; uniform vec3 uKey,uEnvP;
 // the arena captured from inside, blurred by roughness; rays are bent so that walls line up with where they really stand
 vec3 envAt(vec3 r,float l){ vec3 a=(vec3(60.,r.y>0.?30.:0.,75.)*sign(r)-W)/(abs(r)+1e-4)*sign(r); if(abs(W.x)<60.&&abs(W.z)<75.&&W.y>-1.) r=W+r*max(min(a.x,min(a.y,a.z)),1.5)-uEnvP; return textureLod(uEnv,r,l).rgb; }
@@ -48,6 +48,12 @@ void main(){
   if(uBk==0&&uDyn==0&&near>.01&&!room&&m!=3&&m!=8){float s=m==0?95.:m==2?46.:m==10?120.:m==7?150.:m==1?170.:70.; vec3 q=O*s; if(m==10||m==7) q.y*=.22; float a=m==0?.20:m==2?.13:m==10?.75:m==7?.5:m==1?.055:.22; float b=n3(q); vec3 g=vec3(n3(q+vec3(.35,0,0))-b,n3(q+vec3(0,.35,0))-b,n3(q+vec3(0,0,.35))-b); n=normalize(n-(g-n*dot(g,n))*a*near*3.); alb*=1.+(b-.5)*(m==10?1.5:m==7?.9:m==2?.5:.4)*near; }
   if(m==0){R=.92; if(back) alb=K==1?uLin:alb*.25; }
   if(m==1){R=.52;} if(m==2){met=1.;R=.36+.30*n3(O*23.);} if(m==9)R=.55; if(m==10)R=1.; if(m==7)R=.62; if(m==4)R=.60; if(m==8){R=.08;F0=.10;alb=vec3(.004,.007,.007);} if(uBk>0){ R=clamp(bR,.16,1.); if(m==9) F0=.05; }
+  if(uBk==3&&(m==9||m==0)&&O.z<0.&&abs(O.x)<.125&&!back){ // his mark, stitched across the shoulders: it gains strands with rank and warms with Momentum
+    vec2 p=(O.xy-vec2(0.,1.405))/.078; float r=length(p); if(r<1.6||(abs(p.x)<.3&&p.y<0.&&p.y>-5.)){ float a=atan(p.y,p.x),aa=max(length(fwidth(p))*.8,.012),k=0.,w=.040;
+      float s1=sin(8.*a),c1=cos(8.*a),q1=sqrt(1.+pow(.10*8.*c1/max(r,.1),2.)),d1=abs(r-1.12-.10*s1)/q1,d2=abs(r-1.12+.10*s1)/q1; k=max(smoothstep(w+aa,w-aa*.3,d1),smoothstep(w+aa,w-aa*.3,d2)); k=max(k,smoothstep(.022+aa,.01,abs(r-1.36)));
+      float f=.50+.34*cos(4.*a),g=1.36*sin(4.*a),e=abs(r-f)/sqrt(1.+pow(g/max(r,.12),2.)); k=max(k,smoothstep(w+aa,w-aa*.3,e)); if(uMark.y>1.5){ float f2=.50-.34*cos(4.*a),e2=abs(r-f2)/sqrt(1.+pow(g/max(r,.12),2.)); k=max(k,smoothstep(w+aa,w-aa*.3,e2)); }
+      if(uMark.y>3.5&&p.y<-1.4){ float t=-p.y-1.4,u=fract(t/.42)-.5; float b=min(abs(p.x),max(abs(abs(p.x)-(.5-abs(u))*.34),abs(p.x)-.2)); k=max(k,smoothstep(.03+aa,.012,b)*step(t,3.2)); }
+      k*=smoothstep(-.02,-.06,O.z); alb=mix(alb,vec3(.17,.105,.040),k*.85); met=max(met,k*.6); R=mix(R,.46,k*.8); em+=mix(vec3(1.,.50,.13),vec3(1.5,.32,.06),uMark.z)*k*uMark.x*.42; } }
   if(!room){vec3 dx=dFdx(n),dy=dFdy(n); R=min(1.,sqrt(sqrt(R*R*R*R+min(.35,2.*(dot(dx,dx)+dot(dy,dy))))));}
   float nv=clamp(dot(n,v),.001,1.),nl=dot(n,uSun),sh=uPass==1?1.:shadow(n);
   bool tx=uTexOn>.5&&K>=2;

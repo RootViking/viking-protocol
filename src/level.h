@@ -4,9 +4,9 @@
 #include "phys.h"
 #include "warden.h"
 struct Swing { V3 piv; float yaw, amp, per, ph; };
-struct Arena { Mesh floor, body, low; std::vector<phys::Solid> solids; std::vector<phys::Solid> brk, crum, rise; std::vector<Swing> swing; std::vector<V3> relics, pads, vents, spots, crates, fires, casks, bells, weights; std::vector<phys::Solid> lifts; struct Tgt { V3 p; float yaw, rail; }; std::vector<Tgt> targets; bool spring = false; V3 springAt; };
-static const int N_ARENA = 1, LMW = 360, LMH = 450; static const float HX = 60, HZ = 75; // half extents; size of the baked floor light
 struct Pit { float x0, x1, z0, z1; };
+struct Arena { Mesh floor, body, low; std::vector<phys::Solid> solids; std::vector<phys::Solid> brk, crum, rise; std::vector<Swing> swing; std::vector<V3> relics, pads, vents, spots, crates, fires, casks, bells, weights; std::vector<phys::Solid> lifts; struct Tgt { V3 p; float yaw, rail; }; std::vector<Tgt> targets; bool spring = false; V3 springAt; std::vector<Pit> pits; };
+static const int N_ARENA = 1, LMW = 360, LMH = 450; static const float HX = 60, HZ = 75; // half extents; size of the baked floor light
 #ifndef PROP_DIR
 #define PROP_DIR "/"
 #endif
@@ -39,7 +39,7 @@ inline Arena makeArena(int id) {
   auto rubble = [&](V3 p, float r, int n) { float h = sc::hash1((int)(p.x * 17 + p.z * 5 + 999)); (void)n; place(heapM, p, h * 360, .55f + .42f * r, sc::mulc(S, .95f + .25f * h), M_STONE); };
   auto statue = [&](V3 p, float yaw, float s) { place(statueM, p + V3{0, .27f * 3.1f * s, 0}, yaw, 3.1f * s, S, M_STONE); A.solids.push_back({p + V3{0, 3.2f * s, .05f}, {1.3f * s, 3.2f * s, 1.2f * s}, yaw}); };
   std::vector<Pit> pits = {{-35, -25, -12.5f, 12.5f}, {25, 35, -12.5f, 12.5f}, {-7.5f, 7.5f, 30, 37.5f}, {-7.5f, 7.5f, -37.5f, -30}};
-  auto hole = [&](float x, float z) { for (auto& p : pits) if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) return true; return false; };
+  A.pits = pits; auto hole = [&](float x, float z) { for (auto& p : pits) if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) return true; return false; };
   int NX = (int)(HX / 2.5f), NZ = (int)(HZ / 2.5f); f.paint({.1f, .1f, .1f}, M_FLOOR); m.paint(dk, M_STONE);
   for (int j = -NZ; j < NZ; j++) { float z = j * 2.5f + 1.25f; int run = -99; for (int i = -NX; i <= NX; i++) { float x = i * 2.5f + 1.25f; bool ok = i < NX && !hole(x, z); if (ok) { if (run == -99) run = i; f.bone(0, 0, clampf(len({x, 0, z}) / 110 + .02f * ((i * 7 + j * 13) & 3), 0, 1)); f.quad({x - 1.25f, 0, z + 1.25f}, {x + 1.25f, 0, z + 1.25f}, {x + 1.25f, 0, z - 1.25f}, {x - 1.25f, 0, z - 1.25f}); } else if (run != -99) { float a = run * 2.5f, b = i * 2.5f; A.solids.push_back({{(a + b) / 2, -.6f, z}, {(b - a) / 2, .6f, 1.25f}}); run = -99; } } }
   for (auto& p : pits) { float cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2, hx = (p.x1 - p.x0) / 2, hz = (p.z1 - p.z0) / 2; for (float s : {-1.f, 1.f}) { vis({cx + s * (hx + .5f), -8.02f, cz}, {.5f, 8, hz + 1}, 0, 0, dk, 5, true); vis({cx, -8.02f, cz + s * (hz + .5f)}, {hx, 8, .5f}, 0, 0, dk, 6, true); } dl(m, {cx, 0, cz}); m.paint(brass, M_METAL); for (float s : {-1.f, 1.f}) { m.box({cx + s * (hx + .06f), .02f, cz}, {.05f, .035f, hz}); m.box({cx, .02f, cz + s * (hz + .06f)}, {hx, .035f, .05f}); } m.paint({1.f, .26f, .06f}, M_GLOW); m.box({cx, -9, cz}, {hx, .1f, hz}); }

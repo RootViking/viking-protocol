@@ -41,13 +41,28 @@ const A = (() => {
       case 17: O('sawtooth', 55, 110, .1, .3, .9); O('sawtooth', 82.5, 165, .1, .22, .9); O('sine', 50, 28, .001, 1.2, .9); N('lowpass', 200, 3000, .7, .3, .5, .6); break;
       case 18: for (const [i, n] of [69, 74, 77, 81].entries()) osc(0, t + i * .05, 'sine', hz(n) * p, hz(n) * p, .003, .14, .35); break;
       case 19: for (let i = 0; i < 5; i++) nz(t + i * .032, 'bandpass', R(1800, 5200), R(800, 2400), 3, .001, .4, .045); O('sawtooth', 1900, 90, .001, .16, .16); break;
-      case 23: O('square', 210 * p, 48, .001, .42, .07); O('sine', 130 * p, 42, .001, .8, .13); N('highpass', 2600, 900, .6, .001, .55, .05); N('lowpass', 1500, 160, .6, .001, .75, .14); nz(t + .02, 'bandpass', 900, 260, .8, .01, .16 + .1 * b, .38, rev); break;
+      case 23: O('square', 210 * p, 48, .001, .42, .07); O('sine', 130 * p, 42, .001, .8, .13); N('highpass', 2600, 900, .6, .001, .55, .05); N('lowpass', 1500, 160, .6, .001, .75, .14); nz(t + .02, 'bandpass', 900, 260, .8, .01, .16 + .1 * b, .38, rev); if (!b) { const q = t + R(.42, .62), n = R(3900, 5200); osc(0, q, 'triangle', n, n * .98, .001, .022, .09); osc(0, q + R(.07, .12), 'triangle', n * 1.1, n * 1.08, .001, .012, .06); } break;
       case 24: N('bandpass', 2600 * p, 6800 * p, 2.2, .03, .34, .12); O('triangle', 2300 * p, 3300 * p, .02, .05, .16); break;
       case 21: N('bandpass', 700, 1700, 1.6, .05, .36, .30); N('lowpass', 300, 120, .6, .01, .5, .22); break;
       case 22: { const big = b || 0; N('lowpass', 1500 * p, 160, .6, .001, .7 + .4 * big, .16 + .5 * big); N('highpass', 2600, 1600, .7, .001, .30, .07); for (let i = 0; i < 5 + 10 * big; i++) nz(t + R(.01, .12 + .6 * big), 'bandpass', R(300, 1500), R(150, 500), 2.4, .001, R(.12, .35), R(.03, .09)); if (big) O('sine', 74, 26, .002, 1, .7); } break;
       case 20: { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1500, t + .3); f.frequency.linearRampToValueAtTime(180, t + 1.4); f.connect(fx); for (const q of [46, 49, 69, 92.5]) osc(0, t, 'sawtooth', q * p * 1.3, q * p * .8, .12, .28, 1.3, f); nz(t, 'bandpass', 700, 200, .8, .1, .5, 1.2, f); } break;
     }
   }
+  // ---- the place itself: wind that follows the gusts, fire and lava by distance, chains, thunder, ravens ----
+  let amb, wind, low, lava, snap = 0, creak = 9;
+  function ambience() {
+    amb = c.createGain(); amb.gain.value = 0; amb.connect(fx); const loop = (type, f, Q, rate) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = noise; s.loop = true; s.playbackRate.value = rate; b.type = type; b.frequency.value = f; b.Q.value = Q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(amb); s.start(0, Math.random()); return { b, g }; };
+    wind = [loop('bandpass', 420, 1.1, .7), loop('bandpass', 880, 9, .53)]; low = loop('lowpass', 150, .6, .4); lava = loop('lowpass', 95, 1.2, .23);
+  }
+  function air(gust, fire, pit, on) {
+    if (!c || c.state != 'running') return; if (!amb) ambience(); const t = c.currentTime, k = 1.2, set = (p, v) => p.setTargetAtTime(v, t, k); set(amb.gain, on && !hush ? 1 : 0); if (!on || muted || hush) return;
+    set(wind[0].g.gain, .035 + .17 * gust * gust); set(wind[0].b.frequency, 300 + 420 * gust); set(wind[1].g.gain, .10 * Math.max(0, gust - .45)); set(wind[1].b.frequency, 640 + 520 * gust); set(low.g.gain, .10 + .22 * gust);
+    set(lava.g.gain, .9 * Math.max(0, 1 - pit / 22) ** 2); const near = Math.max(0, 1 - fire / 13);
+    if (near > 0 && t > snap) { snap = t + R(.03, .26) / (.3 + near); nz(t + .01, 'bandpass', R(900, 3600), R(500, 1500), 4, .001, R(.02, .13) * near, R(.008, .03), amb); }
+    if (t > creak) { creak = t + R(7, 19) / (.5 + gust); const f = R(170, 330); osc(0, t, 'sawtooth', f, f * R(.8, 1.3), .12, .010 + .014 * gust, R(.4, .9), rev); nz(t, 'bandpass', f * 6, f * 5, 14, .1, .06 * gust, .6, rev); }
+  }
+  function thunder(far) { if (!c || muted) return; const t = c.currentTime + .4 + far * .9, v = .75 / (1 + far * .55); nz(t, 'lowpass', 900 / far, 60, .4, .05, .5 * v, 1.1); for (let i = 0; i < 6; i++) nz(t + .15 + i * R(.18, .42), 'lowpass', R(120, 320), 45, .6, .12, R(.4, 1) * v, R(.8, 1.9)); osc(0, t + .1, 'sine', 48, 24, .1, .5 * v, 2.6); }
+  function caw(v) { if (!c || muted) return; const n = 1 + (Math.random() * 3 | 0), f0 = R(480, 620); for (let i = 0; i < n; i++) { const t = c.currentTime + .02 + i * R(.26, .34), b = c.createBiquadFilter(), g = c.createGain(); b.type = 'bandpass'; b.frequency.value = R(1250, 1600); b.Q.value = 2.2; g.gain.value = v; b.connect(g); g.connect(fx); const e = c.createGain(); e.gain.value = .5; g.connect(e); e.connect(rev); for (const m of [1, 1.013, .5]) osc(0, t, 'sawtooth', f0 * m * 1.12, f0 * m * .84, .025, .16, .17, b); nz(t, 'bandpass', 1900, 1300, 1.5, .02, .20, .15, b); } }
   function gong() { if (!c || muted) return; const t = c.currentTime; for (const [f, g] of [[1, .4], [2.02, .2], [2.74, .16], [3.9, .08], [5.3, .05]]) osc(0, t, 'sine', 73.4 * f, 72.6 * f, .006, g, 2.8 / Math.sqrt(f)); nz(t, 'lowpass', 900, 100, .5, .002, .4, .3); }
   // ---- score, original. One dark cyber track per arena; every layer answers to the fight ----
   // level: 0 title  1-3 waves  4 boss.  danger 0..1 rises as health runs out.  last = one Warden left
@@ -114,7 +129,7 @@ const A = (() => {
   }
   let hush = false, rad = false; const radioOn = () => rad; let ml; const musLow = () => { if (!ml) { ml = c.createBiquadFilter(); ml.type = 'lowpass'; ml.frequency.value = 900; ml.connect(mus); } return ml; };
   return {
-    init, sfx, gong, get muted() { return muted; }, get vm() { return vm; }, get vs() { return vs; }, get lv() { return lv; }, get ctx() { return c; }, get out() { return master; },
+    init, sfx, gong, air, thunder, caw, get muted() { return muted; }, get vm() { return vm; }, get vs() { return vs; }, get lv() { return lv; }, get ctx() { return c; }, get out() { return master; },
 get track() { return live; }, get credit() { return TRACKS.credit || ''; }, level(n) { lv = n; mixTracks(); }, key(a) { tk = a & 3; step = 0; },
     mood(d, ch, l) { danger = d; last = l; if (!c || !crowdG) return; const t = c.currentTime, on = lv > 0 && !hush; crowdG.gain.setTargetAtTime(on ? vs * (.035 + .05 * d + .42 * ch) : 0, t, ch > cheer ? .08 : .5); for (const [b, f] of crowdF) b.frequency.setTargetAtTime(f * (1 + .35 * ch), t, .2); cheer = ch; if (!slowed) musF.frequency.setTargetAtTime(16000 - 9000 * d, t, .3); },
     radio(on) { rad = on; live = on || !!deck.main; if (c) mus.gain.setTargetAtTime(on ? 0 : vm, c.currentTime, .2); },

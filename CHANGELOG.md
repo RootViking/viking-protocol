@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Choose a fighter before each run: Viking, Ylva the huntress, Brokk the smith and Runa the seer. Each has their own health, speed, damage, strength, weakness, signature weapon (which lasts far longer) and ability: shockwave, raven storm, forge ring, rune ward. Their models load only when picked
+- Training: every rank gives a point to spend on nine lasting choices, free to change at any time
+- Trials: each wave after the first sets a small goal that heals and pays renown
+- Viking: a stitched mark on his coat that gains strands with rank and burns with Momentum and rage, eyes and head that follow the nearest threat, breathing that deepens when hurt
+- Wardens: leg shots cripple, shoulder shots turn them, quick ones slip out of your sights, and those who see a finisher fall back
+- Weather and place: wind that drives coats, snow, chains and sound together, distant lightning and thunder, ravens that scatter at gunfire, embers over the lava, fire, lava and chain sounds by distance
+- Physics: bullets and blasts move fallen bodies, hanging weights swing, pistols throw out brass
+- Burning ground uses real flames, and sparks are fine hot lines instead of bars
 - Fixed an endless loop of falling into the lava: a fall now always returns you to firm ground away from any edge
 - Standing still is now truly still: feet planted, only breathing, with every weapon
 - Two speed settings, one for looking around and one for aiming, both remembered
