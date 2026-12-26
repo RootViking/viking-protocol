@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed an endless loop of falling into the lava: a fall now always returns you to firm ground away from any edge
 - Standing still is now truly still: feet planted, only breathing, with every weapon
 - Two speed settings, one for looking around and one for aiming, both remembered
 - Pistol arms rise, follow the aim and settle smoothly instead of snapping

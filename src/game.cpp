@@ -269,6 +269,21 @@ static void startEvade(int k) { // one press dashes; a second flips or rolls by 
   else if (k == EV_LEAN) { slowMo = std::max(slowMo, .85f); ev(WHOOSH, .4f, 0); punch = std::max(punch, .5f); }
   else { dust(p.p, k == EV_DASH ? 8 : 12, k == EV_DASH ? .8f : 1.f); for (int i = 0; i < (k == EV_DASH ? 5 : 3); i++) smoke(p.p + V3{0, .12f, 0} + dir * (i * .25f), bk * rnd(.6f, 2.f), rnd(.35f, .6f), rnd(.25f, .45f), {.16f, .15f, .14f}); if (k == EV_DASH) punch = std::max(punch, .25f); else ring(p.p + V3{0, .07f, 0}, .2f, 3.6f, .24f, .2f, {.24f, .25f, .27f}); }
 }
+static V3 startPos();
+// solid ground with room on every side: not an edge, not a crumbling slab, not a lift
+static bool firm(V3 p) {
+  for (int k = 0; k < 9; k++) { float a = k * PI / 4, r = k ? 1.3f : 0; float g = groundAt(p + V3{sinf(a) * r, .8f, cosf(a) * r}); if (g < p.y - .5f || g > p.y + .7f) return false; }
+  auto on = [&](const phys::Solid& s) { float r = sqrtf(s.h.x * s.h.x + s.h.z * s.h.z) + 1; return lenXZ(p - s.c) < r && p.y > s.c.y - 1 && p.y < s.c.y + s.h.y + 1; };
+  for (auto& c : crums) if (on(c.s)) return false;
+  for (auto& l : lifts) if (lenXZ(p - l.s.c) < l.s.h.x + l.s.h.z + .5f) return false;
+  return true;
+}
+// where to stand after a fall: the last firm spot, or the nearest one to it
+static V3 backOnLand(V3 p) {
+  if (firm(p)) return p;
+  for (float r = 1; r < 24; r += 1) for (int k = 0; k < 16; k++) { float a = k * PI / 8; V3 q = p + V3{sinf(a) * r, 0, cosf(a) * r}; if (fabsf(q.x) > HX - 2 || fabsf(q.z) > HZ - 2) continue; q.y = groundAt(q + V3{0, 1.5f, 0}); if (q.y > -1 && firm(q)) return q; }
+  return startPos();
+}
 static void updatePlayer(float dt) {
   Fighter& p = pl; for (float* b : {&bufL, &bufH, &bufJ, &bufD, &iframes, &shockCd, &wallCd, &wallJump}) *b = std::max(0.f, *b - dt); float rate = p.st == P_FIN ? .72f : p.st == P_ATK ? spdMul() * (weapon == W_HAMMER ? .76f : .81f) * (ST[p.strike].nh && p.t < ST[p.strike].hit[0] ? pace : 1) : 1; p.t += dt * rate; V3 wish = mv; float wl = std::min(1.f, lenXZ(wish)); bool atk = p.st == P_ATK; const Strike* s = atk ? &ST[p.strike] : nullptr;
   bool free = p.st == P_MOVE || (atk && p.t > s->cancel), canDodge = p.st != P_HURT && p.st != P_DEADS && p.st != P_DIVE && p.st != P_SLAMMING && p.st != P_WSTRIKE && p.st != P_FIN &&  !(p.st == P_DODGE && p.t < std::min(.26f, evDur() * .6f));
@@ -323,8 +338,8 @@ static void updatePlayer(float dt) {
   }
   if (!p.ground && p.st != P_WALL && !(p.st == P_WSTRIKE && wTarget >= 0)) { float gr = p.v.y > 0 ? 28 : 35; if (p.st == P_ATK) gr *= .55f; p.v.y = std::max(p.v.y - gr * dt, -38.f); coyote -= dt; } else if (p.ground) coyote = .12f;
   bool was = !p.ground; float vy = p.v.y; p.mover.move(p.p, p.v, dt, p.ground); for (auto& e : en) if (alive(e) && e.st != E_DROP && e.rag < 0 && p.st != P_DODGE && p.st != P_WSTRIKE && p.st != P_FIN) { V3 d = p.p - e.p; float r = lenXZ(d), m = .52f + .36f * e.scale - .1f; if (r < m && fabsf(d.y) < 1.6f && r > .001f) { V3 q = V3{d.x, 0, d.z} * ((m - r) / r); p.p += q * .5f; e.p += q * -.5f; } }
-  if (p.ground && p.v.y <= 0) { p.v.y = 0; jumps = 0; twisted = false; djump = false; wallCd = std::min(wallCd, .05f); if (groundAt(p.p) > p.p.y - .6f) lastSafe = p.p; if (was) { if (p.st == P_DIVE) { blast(p.p, 4.8f, 34, 9, 9, wCol(), true); useCharge(); p.blend(.03f); p.st = P_ATK; p.strike = DIVE; p.t = .18f; p.hitI = 9; p.lunge = {}; p.chain = 0; } else { ev(LAND, clampf(-vy / 14, .3f, 1), 0); landT = 0; landK = clampf((-vy - 5) / 11, 0, 1); camDipV -= landK * 2.6f; if (landK > .5f) { shake = std::max(shake, .14f); smoke(p.p + V3{0, .15f, 0}, {.6f, .2f, .3f}, .5f, .5f, {.16f, .15f, .14f}); } if (p.st == P_MOVE) p.blend(.12f); dust(p.p, 6, clampf(-vy / 14, .4f, 1.2f)); if (vy < -14) shake = std::max(shake, .22f); } } }
-  if (p.p.y < -9) { p.p = lastSafe + norm(V3{} - V3{lastSafe.x, 0, lastSafe.z}) * .8f + V3{0, 1.2f, 0}; p.v = {}; p.st = P_MOVE; fade = 0; iframes = 0; hurtPlayer(12, p.p + V3{1, 0, 0}, 0); iframes = 1.4f; camAt = p.p; if (p.st == P_DEADS) return; }
+  if (p.ground && p.v.y <= 0) { p.v.y = 0; jumps = 0; twisted = false; djump = false; wallCd = std::min(wallCd, .05f); if (len(p.p - lastSafe) > .4f && firm(p.p)) lastSafe = p.p; if (was) { if (p.st == P_DIVE) { blast(p.p, 4.8f, 34, 9, 9, wCol(), true); useCharge(); p.blend(.03f); p.st = P_ATK; p.strike = DIVE; p.t = .18f; p.hitI = 9; p.lunge = {}; p.chain = 0; } else { ev(LAND, clampf(-vy / 14, .3f, 1), 0); landT = 0; landK = clampf((-vy - 5) / 11, 0, 1); camDipV -= landK * 2.6f; if (landK > .5f) { shake = std::max(shake, .14f); smoke(p.p + V3{0, .15f, 0}, {.6f, .2f, .3f}, .5f, .5f, {.16f, .15f, .14f}); } if (p.st == P_MOVE) p.blend(.12f); dust(p.p, 6, clampf(-vy / 14, .4f, 1.2f)); if (vy < -14) shake = std::max(shake, .22f); } } }
+  if (p.p.y < -9) { p.p = backOnLand(lastSafe) + V3{0, .05f, 0}; lastSafe = p.p; p.v = {}; p.lunge = {}; sprinting = false; wallT = 0; p.st = P_MOVE; fade = 0; iframes = 0; hurtPlayer(12, p.p + V3{1, 0, 0}, 0); iframes = 1.4f; camAt = p.p; if (p.st == P_DEADS) return; }
   static float gunK = 0, twS = 0, piS = 0; { bool up = weapon == W_GUNS && gunT > 0 && (p.st == P_MOVE || p.st == P_WALL || (p.st == P_DODGE && evk == EV_DASH)); gunK = up ? std::min(1.f, gunK + dt * 9.f) : std::max(0.f, gunK - dt * (p.st == P_MOVE ? 3.6f : 9.f)); }
   if (weapon == W_GUNS && gunK > .001f) { // both pistols come up, follow the aim and settle again, on top of whatever the legs are doing
     float df = wrapA(gunYaw - p.yaw), k = smooth(gunK); if (gunK < .15f) { twS = clampf(df, -1.5f, 1.5f) / D2R; piS = gunPitch; } if (gunT > 0) { twS = damp(twS, clampf(df, -1.5f, 1.5f) / D2R, 26, dt); piS = damp(piS, gunPitch, 26, dt); } float tw = twS; Pose a = P_gunAim; if (reloadT > 0) { float r = sinf(clampf(1 - reloadT / RELOAD, 0, 1) * PI); a.v[LA * 3] += 52 * r; a.v[RA * 3] += 46 * r; a.v[LF * 3] -= 78 * r; a.v[RF * 3] -= 64 * r; a.v[LA * 3 + 1] -= 22 * r; } a.v[LA * 3] -= piS + 11 * gunKick[0]; a.v[RA * 3] -= piS + 11 * gunKick[1]; a.v[LF * 3] -= 10 * gunKick[0]; a.v[RF * 3] -= 10 * gunKick[1]; QPose q = tgt, A_ = toQ(a); for (int b : {LA, LF, LH, RA, RF, RH}) q.q[b] = mixq(tgt.q[b], A_.q[b], k); Qt base = nq(tgt.q[HIPS] * tgt.q[SPINE]); q.q[CHEST] = mixq(tgt.q[CHEST], nq(inv(base) * axq({0, 1, 0}, tw)), k); q.q[HEAD] = mixq(tgt.q[HEAD], Qt{}, k); tgt = q; }
